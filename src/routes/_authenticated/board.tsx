@@ -401,7 +401,7 @@ function BoardPage() {
       <section className="mt-6 panel p-4">
         <SectionTitle title="How to use the board" hint="Everything is tap-first, so it works on the touchline" />
         <ul className="grid gap-2 text-sm text-muted-foreground md:grid-cols-2">
-          <li>· Pick a preset on the left to load players, goals and pitch size directly onto the board.</li>
+          <li>· Pick a preset on the left, then drag the yellow zone (or its top-left + handle) to move the whole drill anywhere on the pitch, or drag the right/bottom/corner handles to resize it.</li>
           <li>· Tap <span className="text-foreground">Players</span> or <span className="text-foreground">Equipment</span> to open a palette, pick an item, then tap the pitch to place it.</li>
           <li>· Drag any token at any time to reposition it — no need to switch back to the Move tool.</li>
           <li>· Arrow, dashed arrow, line and freehand draw runs, passes and dribbles in the selected colour.</li>

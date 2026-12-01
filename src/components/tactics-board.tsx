@@ -500,7 +500,12 @@ export function TacticsBoard({
   const [ownFullscreen, setOwnFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dragId = useRef<string | null>(null);
-  const boxHandle = useRef<"se" | "e" | "s" | null>(null);
+  const boxHandle = useRef<"se" | "e" | "s" | "move" | null>(null);
+  const boxDragRef = useRef<{
+    startPt: { x: number; y: number };
+    startBox: { x: number; y: number; w: number; h: number };
+    tokens: { id: string; x: number; y: number }[];
+  } | null>(null);
   const drawing = useRef<BoardShape | null>(null);
   const [, force] = useState(0);
 
@@ -585,6 +590,39 @@ export function TacticsBoard({
     return { x: Math.round(p.x), y: Math.round(p.y) };
   };
 
+  const resolvePitchBox = (currentShapes: BoardShape[], size: { lengthM: number; widthM: number }) => {
+    const sized = metersToPitchBox(size.lengthM, size.widthM);
+    const zone = currentShapes.find((s) => s.id === "playing-area-zone");
+    if (zone && zone.points.length >= 2) {
+      const a = zone.points[0]!;
+      const b = zone.points[zone.points.length - 1]!;
+      const x = Math.round(Math.max(22, Math.min(978 - sized.w, Math.min(a.x, b.x))));
+      const y = Math.round(Math.max(22, Math.min(658 - sized.h, Math.min(a.y, b.y))));
+      return { x, y, w: sized.w, h: sized.h };
+    }
+    return sized;
+  };
+
+  const startBoxMove = (e: React.PointerEvent) => {
+    if (!pitchSize || !onPitchSizeChange) return;
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    push();
+    const startBox = resolvePitchBox(shapes, pitchSize);
+    const pad = 28;
+    const captured = tokens
+      .filter(
+        (t) =>
+          t.x >= startBox.x - pad &&
+          t.x <= startBox.x + startBox.w + pad &&
+          t.y >= startBox.y - pad &&
+          t.y <= startBox.y + startBox.h + pad,
+      )
+      .map((t) => ({ id: t.id, x: t.x, y: t.y }));
+    boxDragRef.current = { startPt: toPoint(e), startBox, tokens: captured };
+    boxHandle.current = "move";
+  };
+
   const addToken = (kind: TokenKind, color: string, x: number, y: number) => {
     push();
     const isPlayer = kind === "player" || kind === "keeper";
@@ -628,19 +666,18 @@ export function TacticsBoard({
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (boxHandle.current && pitchSize && onPitchSizeChange) {
       const p = toPoint(e);
-      const cx = 500;
-      const cy = 340;
-      const cur = metersToPitchBox(pitchSize.lengthM, pitchSize.widthM);
-      const nextW = boxHandle.current === "s" ? cur.w : Math.max(75, Math.min(956, Math.abs(p.x - cx) * 2));
-      const nextH = boxHandle.current === "e" ? cur.h : Math.max(75, Math.min(636, Math.abs(p.y - cy) * 2));
-      const next = pitchBoxToMeters({ x: cx - nextW / 2, y: cy - nextH / 2, w: nextW, h: nextH });
-      if (next.lengthM !== pitchSize.lengthM || next.widthM !== pitchSize.widthM) {
-        const nb = metersToPitchBox(next.lengthM, next.widthM);
+      if (boxHandle.current === "move" && boxDragRef.current) {
+        const drag = boxDragRef.current;
+        const nx = Math.round(Math.max(22, Math.min(978 - drag.startBox.w, drag.startBox.x + (p.x - drag.startPt.x))));
+        const ny = Math.round(Math.max(22, Math.min(658 - drag.startBox.h, drag.startBox.y + (p.y - drag.startPt.y))));
+        const dx = nx - drag.startBox.x;
+        const dy = ny - drag.startBox.y;
+        const movedMap = new Map(drag.tokens.map((t) => [t.id, t]));
         setShapes((prev) =>
           prev.some((s) => s.id === "playing-area-zone")
             ? prev.map((s) =>
                 s.id === "playing-area-zone"
-                  ? { ...s, points: [{ x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y + nb.h }] }
+                  ? { ...s, points: [{ x: nx, y: ny }, { x: nx + drag.startBox.w, y: ny + drag.startBox.h }] }
                   : s,
               )
             : [
@@ -649,7 +686,42 @@ export function TacticsBoard({
                   id: "playing-area-zone",
                   tool: "zone",
                   color: "#facc15",
-                  points: [{ x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y + nb.h }],
+                  points: [{ x: nx, y: ny }, { x: nx + drag.startBox.w, y: ny + drag.startBox.h }],
+                },
+              ],
+        );
+        if (movedMap.size > 0) {
+          setTokens((prev) =>
+            prev.map((t) => {
+              const orig = movedMap.get(t.id);
+              return orig ? { ...t, x: Math.round(orig.x + dx), y: Math.round(orig.y + dy) } : t;
+            }),
+          );
+        }
+        return;
+      }
+      const cur = resolvePitchBox(shapes, pitchSize);
+      const nextW = boxHandle.current === "s" ? cur.w : Math.max(75, Math.min(978 - cur.x, p.x - cur.x));
+      const nextH = boxHandle.current === "e" ? cur.h : Math.max(75, Math.min(658 - cur.y, p.y - cur.y));
+      const next = pitchBoxToMeters({ x: cur.x, y: cur.y, w: nextW, h: nextH });
+      if (next.lengthM !== pitchSize.lengthM || next.widthM !== pitchSize.widthM) {
+        const nb = metersToPitchBox(next.lengthM, next.widthM);
+        const rx = Math.round(Math.max(22, Math.min(978 - nb.w, cur.x)));
+        const ry = Math.round(Math.max(22, Math.min(658 - nb.h, cur.y)));
+        setShapes((prev) =>
+          prev.some((s) => s.id === "playing-area-zone")
+            ? prev.map((s) =>
+                s.id === "playing-area-zone"
+                  ? { ...s, points: [{ x: rx, y: ry }, { x: rx + nb.w, y: ry + nb.h }] }
+                  : s,
+              )
+            : [
+                ...prev,
+                {
+                  id: "playing-area-zone",
+                  tool: "zone",
+                  color: "#facc15",
+                  points: [{ x: rx, y: ry }, { x: rx + nb.w, y: ry + nb.h }],
                 },
               ],
         );
@@ -681,6 +753,7 @@ export function TacticsBoard({
     }
     dragId.current = null;
     boxHandle.current = null;
+    boxDragRef.current = null;
   };
 
   const onTokenDown = (e: React.PointerEvent, id: string) => {
@@ -1011,6 +1084,11 @@ export function TacticsBoard({
               .map((s) => {
                 const a = s.points[0]!;
                 const b = s.points[s.points.length - 1]!;
+                const canMoveZone =
+                  s.id === "playing-area-zone" &&
+                  tool === "select" &&
+                  !pending &&
+                  Boolean(pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full");
                 return s.tool === "zone" ? (
                   <rect
                     key={s.id}
@@ -1023,7 +1101,8 @@ export function TacticsBoard({
                     stroke={s.color}
                     strokeWidth={4}
                     strokeDasharray="14 10"
-                    onPointerDown={(e) => eraseShape(e, s.id)}
+                    style={canMoveZone ? { cursor: "move", touchAction: "none" } : undefined}
+                    onPointerDown={(e) => (canMoveZone ? startBoxMove(e) : eraseShape(e, s.id))}
                   />
                 ) : (
                   <ellipse
@@ -1054,12 +1133,23 @@ export function TacticsBoard({
 
             {pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full"
               ? (() => {
-                  const bx = metersToPitchBox(pitchSize.lengthM, pitchSize.widthM);
+                  const bx = resolvePitchBox(shapes, pitchSize);
                   return (
                     <g>
+                      <rect
+                        x={bx.x}
+                        y={bx.y}
+                        width={bx.w}
+                        height={bx.h}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={14}
+                        style={{ cursor: "move", touchAction: "none" }}
+                        onPointerDown={startBoxMove}
+                      />
                       <text
                         x={bx.x + bx.w / 2}
-                        y={Math.max(44, bx.y - 10)}
+                        y={bx.y < 48 ? bx.y + 24 : bx.y - 10}
                         textAnchor="middle"
                         fill="#fef08a"
                         fontSize="18"
@@ -1069,7 +1159,7 @@ export function TacticsBoard({
                         {pitchSize.lengthM} m
                       </text>
                       <text
-                        x={Math.min(960, bx.x + bx.w + 34)}
+                        x={bx.x + bx.w > 925 ? bx.x + bx.w - 34 : bx.x + bx.w + 34}
                         y={bx.y + bx.h / 2}
                         textAnchor="middle"
                         fill="#fef08a"
@@ -1079,6 +1169,28 @@ export function TacticsBoard({
                       >
                         {pitchSize.widthM} m
                       </text>
+                      <g
+                        role="button"
+                        aria-label="Move drill zone"
+                        style={{ cursor: "move", touchAction: "none" }}
+                        onPointerDown={startBoxMove}
+                      >
+                        <circle
+                          cx={bx.x}
+                          cy={bx.y}
+                          r={14}
+                          fill="#facc15"
+                          stroke="#0b1a14"
+                          strokeWidth={3}
+                        />
+                        <path
+                          d={`M ${bx.x - 6} ${bx.y} H ${bx.x + 6} M ${bx.x} ${bx.y - 6} V ${bx.y + 6}`}
+                          stroke="#0b1a14"
+                          strokeWidth={2.4}
+                          strokeLinecap="round"
+                          pointerEvents="none"
+                        />
+                      </g>
                       <circle
                         cx={bx.x + bx.w}
                         cy={bx.y + bx.h}
@@ -1086,10 +1198,12 @@ export function TacticsBoard({
                         fill="#facc15"
                         stroke="#0b1a14"
                         strokeWidth={3}
+                        aria-label="Resize length and width"
                         style={{ cursor: "nwse-resize", touchAction: "none" }}
                         onPointerDown={(e) => {
                           e.stopPropagation();
                           e.currentTarget.setPointerCapture(e.pointerId);
+                          push();
                           boxHandle.current = "se";
                         }}
                       />
@@ -1102,10 +1216,12 @@ export function TacticsBoard({
                         fill="#facc15"
                         stroke="#0b1a14"
                         strokeWidth={2}
+                        aria-label="Resize length"
                         style={{ cursor: "ew-resize", touchAction: "none" }}
                         onPointerDown={(e) => {
                           e.stopPropagation();
                           e.currentTarget.setPointerCapture(e.pointerId);
+                          push();
                           boxHandle.current = "e";
                         }}
                       />
@@ -1118,10 +1234,12 @@ export function TacticsBoard({
                         fill="#facc15"
                         stroke="#0b1a14"
                         strokeWidth={2}
+                        aria-label="Resize width"
                         style={{ cursor: "ns-resize", touchAction: "none" }}
                         onPointerDown={(e) => {
                           e.stopPropagation();
                           e.currentTarget.setPointerCapture(e.pointerId);
+                          push();
                           boxHandle.current = "s";
                         }}
                       />
