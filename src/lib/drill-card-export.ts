@@ -82,6 +82,7 @@ export async function exportDrillCardPng(opts: DrillCardExportOptions): Promise<
   if (opts.svgElement) {
     try {
       const clone = opts.svgElement.cloneNode(true) as SVGSVGElement;
+      clone.querySelectorAll('[data-export-ignore="true"]').forEach((el) => el.remove());
       clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       const xml = new XMLSerializer().serializeToString(clone);
       const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });

@@ -521,15 +521,15 @@ export function buildPresetDrawing(input: PitchLoadInput, category?: DrillCatego
   // Goals / Mini-goals
   const midY = Math.round(box.y + box.h / 2);
   if (input.goalMode === "standard") {
-    tokens.push({ id: id("goal"), kind: "goal", x: box.x + 8, y: midY, color: "#e2e8f0" });
-    tokens.push({ id: id("goal"), kind: "goal", x: box.x + box.w - 8, y: midY, color: "#e2e8f0" });
+    tokens.push({ id: id("goal"), kind: "goal", x: box.x + 12, y: midY, color: "#e2e8f0", rotation: 270 });
+    tokens.push({ id: id("goal"), kind: "goal", x: box.x + box.w - 12, y: midY, color: "#e2e8f0", rotation: 90 });
   } else if (input.goalMode === "minigoals") {
     const q1 = Math.round(box.y + box.h * 0.25);
     const q3 = Math.round(box.y + box.h * 0.75);
-    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + 10, y: q1, color: "#e2e8f0" });
-    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + 10, y: q3, color: "#e2e8f0" });
-    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + box.w - 10, y: q1, color: "#e2e8f0" });
-    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + box.w - 10, y: q3, color: "#e2e8f0" });
+    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + 10, y: q1, color: "#e2e8f0", rotation: 270 });
+    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + 10, y: q3, color: "#e2e8f0", rotation: 270 });
+    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + box.w - 10, y: q1, color: "#e2e8f0", rotation: 90 });
+    tokens.push({ id: id("mg"), kind: "minigoal", x: box.x + box.w - 10, y: q3, color: "#e2e8f0", rotation: 90 });
   }
 
   // Goalkeepers

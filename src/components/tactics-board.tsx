@@ -15,6 +15,7 @@ import {
   Minus,
   Pencil,
   RotateCcw,
+  RotateCw,
   Shapes,
   Square,
   Trash2,
@@ -53,9 +54,13 @@ type TokenKind =
   | "ball"
   | "cone"
   | "disc"
+  | "spot"
   | "pole"
   | "ladder"
   | "hurdle"
+  | "ring"
+  | "gate"
+  | "rebounder"
   | "mannequin"
   | "minigoal"
   | "goal"
@@ -68,6 +73,43 @@ export interface BoardToken {
   y: number;
   color: string;
   label?: string | undefined;
+  rotation?: number | undefined;
+}
+
+const ROTATABLE_KINDS = new Set<TokenKind>([
+  "goal",
+  "minigoal",
+  "hurdle",
+  "ladder",
+  "pole",
+  "mannequin",
+  "gate",
+  "rebounder",
+  "cone",
+  "label",
+]);
+
+const TOKEN_LABELS: Record<TokenKind, string> = {
+  player: "Player",
+  keeper: "Goalkeeper",
+  ball: "Ball",
+  cone: "Tall cone",
+  disc: "Disc cone",
+  spot: "Spot marker",
+  pole: "Pole / stick",
+  ladder: "Agility ladder",
+  hurdle: "Hurdle",
+  ring: "Agility ring",
+  gate: "Timing gate",
+  rebounder: "Rebounder",
+  mannequin: "Mannequin",
+  minigoal: "Mini goal",
+  goal: "Full goal",
+  label: "Text label",
+};
+
+function normDeg(deg: number): number {
+  return ((Math.round(deg) % 360) + 360) % 360;
 }
 
 export interface BoardShape {
@@ -107,9 +149,13 @@ const EQUIPMENT_ITEMS: { kind: TokenKind; label: string; color?: string }[] = [
   { kind: "cone", label: "Tall cone red", color: "#ef4444" },
   { kind: "disc", label: "Disc cone", color: "#facc15" },
   { kind: "disc", label: "Disc cone blue", color: "#3b82f6" },
-  { kind: "pole", label: "Pole", color: "#facc15" },
-  { kind: "ladder", label: "Agility ladder", color: "#facc15" },
+  { kind: "spot", label: "Spot marker", color: "#f97316" },
+  { kind: "pole", label: "Pole / stick", color: "#facc15" },
   { kind: "hurdle", label: "Hurdle", color: "#facc15" },
+  { kind: "ladder", label: "Ladder", color: "#facc15" },
+  { kind: "ring", label: "Agility ring", color: "#facc15" },
+  { kind: "gate", label: "Timing gate", color: "#38bdf8" },
+  { kind: "rebounder", label: "Rebounder", color: "#e2e8f0" },
   { kind: "mannequin", label: "Mannequin", color: "#facc15" },
   { kind: "minigoal", label: "Mini goal", color: "#e2e8f0" },
   { kind: "goal", label: "Full goal", color: "#e2e8f0" },
@@ -308,27 +354,65 @@ function TokenShape({ token }: { token: BoardToken }) {
           <ellipse cy={-4} rx={8} ry={4} fill={c} stroke="#0b1a14" strokeWidth={1.5} />
         </g>
       );
+    case "spot":
+      return (
+        <g>
+          <circle r={13} fill={c} stroke="#0b1a14" strokeWidth={2} />
+          <circle r={6} fill="none" stroke="#0b1a14" strokeWidth={1.5} strokeOpacity={0.55} />
+        </g>
+      );
     case "pole":
       return (
         <g>
-          <line x1={0} y1={-24} x2={0} y2={16} stroke={c} strokeWidth={4} />
+          <line x1={0} y1={-24} x2={0} y2={16} stroke="#0b1a14" strokeWidth={6} strokeLinecap="round" />
+          <line x1={0} y1={-24} x2={0} y2={16} stroke={c} strokeWidth={3.5} strokeLinecap="round" />
+          <circle cy={-24} r={3.5} fill="#ffffff" stroke="#0b1a14" strokeWidth={1.2} />
           <ellipse cy={17} rx={10} ry={4} fill={c} stroke="#0b1a14" strokeWidth={1.5} />
         </g>
       );
     case "ladder":
       return (
-        <g stroke={c} strokeWidth={3} fill="none">
-          <rect x={-13} y={-22} width={26} height={44} />
-          <line x1={-13} y1={-8} x2={13} y2={-8} />
-          <line x1={-13} y1={6} x2={13} y2={6} />
+        <g fill="none">
+          <rect x={-13} y={-24} width={26} height={48} stroke="#0b1a14" strokeWidth={4.5} />
+          <rect x={-13} y={-24} width={26} height={48} stroke={c} strokeWidth={2.5} />
+          <line x1={-13} y1={-12} x2={13} y2={-12} stroke={c} strokeWidth={2.8} />
+          <line x1={-13} y1={0} x2={13} y2={0} stroke={c} strokeWidth={2.8} />
+          <line x1={-13} y1={12} x2={13} y2={12} stroke={c} strokeWidth={2.8} />
         </g>
       );
     case "hurdle":
       return (
-        <g stroke={c} strokeWidth={3.5} fill="none">
-          <path d="M-16,14 L-16,-10 L16,-10 L16,14" />
-          <line x1={-22} y1={14} x2={-10} y2={14} />
-          <line x1={10} y1={14} x2={22} y2={14} />
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M-16,14 L-16,-10 L16,-10 L16,14" stroke="#0b1a14" strokeWidth={5.5} />
+          <path d="M-16,14 L-16,-10 L16,-10 L16,14" stroke={c} strokeWidth={3.2} />
+          <line x1={-22} y1={14} x2={-10} y2={14} stroke={c} strokeWidth={3.5} />
+          <line x1={10} y1={14} x2={22} y2={14} stroke={c} strokeWidth={3.5} />
+        </g>
+      );
+    case "ring":
+      return (
+        <g fill="none">
+          <circle r={17} stroke="#0b1a14" strokeWidth={6.5} />
+          <circle r={17} stroke={c} strokeWidth={4} />
+        </g>
+      );
+    case "gate":
+      return (
+        <g>
+          <line x1={-24} y1={0} x2={24} y2={0} stroke="#ef4444" strokeWidth={2.4} strokeDasharray="5 4" />
+          <circle cx={-24} cy={0} r={7} fill={c} stroke="#0b1a14" strokeWidth={2} />
+          <circle cx={24} cy={0} r={7} fill={c} stroke="#0b1a14" strokeWidth={2} />
+          <circle cx={-24} cy={0} r={2.2} fill="#0b1a14" />
+          <circle cx={24} cy={0} r={2.2} fill="#0b1a14" />
+        </g>
+      );
+    case "rebounder":
+      return (
+        <g>
+          <line x1={-16} y1={4} x2={-12} y2={-12} stroke="#0b1a14" strokeWidth={3} strokeLinecap="round" />
+          <line x1={16} y1={4} x2={12} y2={-12} stroke="#0b1a14" strokeWidth={3} strokeLinecap="round" />
+          <rect x={-24} y={2} width={48} height={9} rx={2} fill={c} stroke="#0b1a14" strokeWidth={2} />
+          <line x1={-20} y1={6.5} x2={20} y2={6.5} stroke="#0052B4" strokeWidth={2} />
         </g>
       );
     case "mannequin":
@@ -340,17 +424,37 @@ function TokenShape({ token }: { token: BoardToken }) {
       );
     case "minigoal":
       return (
-        <g stroke="#0b1a14" strokeWidth={2}>
-          <rect x={-26} y={-10} width={52} height={20} fill={c} opacity={0.85} />
+        <g>
+          <rect x={-26} y={-10} width={52} height={20} fill={c} fillOpacity={0.35} stroke="none" />
+          <g stroke="#0b1a14" strokeOpacity={0.35} strokeWidth={1.2}>
+            <line x1={-13} y1={-10} x2={-13} y2={10} />
+            <line x1={0} y1={-10} x2={0} y2={10} />
+            <line x1={13} y1={-10} x2={13} y2={10} />
+            <line x1={-26} y1={0} x2={26} y2={0} />
+          </g>
+          <path d="M-26,10 L-26,-10 L26,-10 L26,10" fill="none" stroke="#0b1a14" strokeWidth={5} strokeLinejoin="round" />
+          <path d="M-26,10 L-26,-10 L26,-10 L26,10" fill="none" stroke="#ffffff" strokeWidth={2.8} strokeLinejoin="round" />
+          <circle cx={-26} cy={10} r={3.5} fill="#ffffff" stroke="#0b1a14" strokeWidth={1.5} />
+          <circle cx={26} cy={10} r={3.5} fill="#ffffff" stroke="#0b1a14" strokeWidth={1.5} />
         </g>
       );
     case "goal":
       return (
-        <g stroke="#0b1a14" strokeWidth={2}>
-          <rect x={-48} y={-13} width={96} height={26} fill={c} opacity={0.9} />
-          <line x1={-24} y1={-13} x2={-24} y2={13} />
-          <line x1={0} y1={-13} x2={0} y2={13} />
-          <line x1={24} y1={-13} x2={24} y2={13} />
+        <g>
+          <rect x={-46} y={-13} width={92} height={26} fill={c} fillOpacity={0.35} stroke="none" />
+          <g stroke="#0b1a14" strokeOpacity={0.35} strokeWidth={1.2}>
+            <line x1={-30} y1={-13} x2={-30} y2={13} />
+            <line x1={-15} y1={-13} x2={-15} y2={13} />
+            <line x1={0} y1={-13} x2={0} y2={13} />
+            <line x1={15} y1={-13} x2={15} y2={13} />
+            <line x1={30} y1={-13} x2={30} y2={13} />
+            <line x1={-46} y1={-4} x2={46} y2={-4} />
+            <line x1={-46} y1={4} x2={46} y2={4} />
+          </g>
+          <path d="M-46,13 L-46,-13 L46,-13 L46,13" fill="none" stroke="#0b1a14" strokeWidth={6} strokeLinejoin="round" />
+          <path d="M-46,13 L-46,-13 L46,-13 L46,13" fill="none" stroke="#ffffff" strokeWidth={3.4} strokeLinejoin="round" />
+          <circle cx={-46} cy={13} r={4.2} fill="#ffffff" stroke="#0b1a14" strokeWidth={1.6} />
+          <circle cx={46} cy={13} r={4.2} fill="#ffffff" stroke="#0b1a14" strokeWidth={1.6} />
         </g>
       );
     case "label":
@@ -499,7 +603,9 @@ export function TacticsBoard({
   const [nextNumber, setNextNumber] = useState(1);
   const [ownFullscreen, setOwnFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const dragId = useRef<string | null>(null);
+  const rotateId = useRef<string | null>(null);
   const boxHandle = useRef<"se" | "e" | "s" | "move" | null>(null);
   const boxDragRef = useRef<{
     startPt: { x: number; y: number };
@@ -604,7 +710,7 @@ export function TacticsBoard({
   };
 
   const startBoxMove = (e: React.PointerEvent) => {
-    if (!pitchSize || !onPitchSizeChange) return;
+    if (!pitchSize || !onPitchSizeChange || pending || tool !== "select") return;
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     push();
@@ -626,10 +732,11 @@ export function TacticsBoard({
   const addToken = (kind: TokenKind, color: string, x: number, y: number) => {
     push();
     const isPlayer = kind === "player" || kind === "keeper";
+    const newId = uid();
     setTokens((prev) => [
       ...prev,
       {
-        id: uid(),
+        id: newId,
         kind,
         color,
         x,
@@ -637,8 +744,33 @@ export function TacticsBoard({
         label: isPlayer ? String(nextNumber) : undefined,
       },
     ]);
+    setSelectedId(newId);
     if (isPlayer) setNextNumber((n) => (n >= 30 ? 1 : n + 1));
   };
+
+  const rotateToken = useCallback(
+    (id: string, deltaDeg: number) => {
+      push();
+      setTokens((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, rotation: normDeg((t.rotation ?? 0) + deltaDeg) } : t)),
+      );
+    },
+    [push],
+  );
+
+  const deleteToken = useCallback(
+    (id: string) => {
+      push();
+      setTokens((prev) => prev.filter((t) => t.id !== id));
+      setSelectedId((cur) => (cur === id ? null : cur));
+    },
+    [push],
+  );
+
+  const selectedToken = useMemo(
+    () => (selectedId ? tokens.find((t) => t.id === selectedId) ?? null : null),
+    [selectedId, tokens],
+  );
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const p = toPoint(e);
@@ -655,7 +787,10 @@ export function TacticsBoard({
       }
       return;
     }
-    if (tool === "select" || tool === "erase") return;
+    if (tool === "select" || tool === "erase") {
+      setSelectedId(null);
+      return;
+    }
 
     push();
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -729,6 +864,20 @@ export function TacticsBoard({
       }
       return;
     }
+    if (rotateId.current) {
+      const p = toPoint(e);
+      const targetId = rotateId.current;
+      setTokens((prev) =>
+        prev.map((t) => {
+          if (t.id !== targetId) return t;
+          const rawDeg = (Math.atan2(p.y - t.y, p.x - t.x) * 180) / Math.PI + 90;
+          const step = e.shiftKey ? 15 : 5;
+          const snapped = normDeg(Math.round(rawDeg / step) * step);
+          return { ...t, rotation: snapped };
+        }),
+      );
+      return;
+    }
     if (dragId.current) {
       const p = toPoint(e);
       setTokens((prev) => prev.map((t) => (t.id === dragId.current ? { ...t, x: p.x, y: p.y } : t)));
@@ -752,6 +901,7 @@ export function TacticsBoard({
       force((n) => n + 1);
     }
     dragId.current = null;
+    rotateId.current = null;
     boxHandle.current = null;
     boxDragRef.current = null;
   };
@@ -761,9 +911,11 @@ export function TacticsBoard({
     if (tool === "erase") {
       push();
       setTokens((prev) => prev.filter((t) => t.id !== id));
+      setSelectedId((cur) => (cur === id ? null : cur));
       return;
     }
     // any existing item can always be dragged, whatever tool or palette item is active
+    setSelectedId(id);
     push();
     dragId.current = id;
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
@@ -780,6 +932,7 @@ export function TacticsBoard({
     push();
     setTokens([]);
     setShapes([]);
+    setSelectedId(null);
   };
 
   const exportPng = async () => {
@@ -787,6 +940,7 @@ export function TacticsBoard({
     if (!svg) return;
     const styles = getComputedStyle(document.documentElement);
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.querySelectorAll('[data-export-ignore="true"]').forEach((el) => el.remove());
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.innerHTML = clone.innerHTML
       .replaceAll("var(--color-pitch-line)", styles.getPropertyValue("--pitch-line").trim() || "#e8f5ec")
@@ -945,15 +1099,60 @@ export function TacticsBoard({
 
       {/* status line */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
-        <span>
-          {pending
-            ? `Tap the pitch to place: ${pending.kind}`
-            : tool === "select"
-              ? "Drag any item to reposition it — the page scrolls normally"
-              : tool === "erase"
-                ? "Tap an item or a drawing to remove it"
-                : "Drawing mode: drag on the pitch. Tap the active tool again to release it and scroll."}
-        </span>
+        {selectedToken ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-foreground">
+              {TOKEN_LABELS[selectedToken.kind]}
+              {ROTATABLE_KINDS.has(selectedToken.kind) ? ` · ${normDeg(selectedToken.rotation ?? 0)}°` : ""}
+            </span>
+            {ROTATABLE_KINDS.has(selectedToken.kind) ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => rotateToken(selectedToken.id, -90)}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                  title="Rotate 90° left"
+                >
+                  <RotateCcw className="size-3" /> -90°
+                </button>
+                <button
+                  type="button"
+                  onClick={() => rotateToken(selectedToken.id, 90)}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                  title="Rotate 90° right"
+                >
+                  <RotateCw className="size-3" /> +90°
+                </button>
+                <button
+                  type="button"
+                  onClick={() => rotateToken(selectedToken.id, 180)}
+                  className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+                  title="Flip 180°"
+                >
+                  Flip
+                </button>
+              </>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => deleteToken(selectedToken.id)}
+              className="inline-flex items-center gap-1 rounded border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive/20"
+              title="Remove selected item"
+            >
+              <Trash2 className="size-3" /> Delete
+            </button>
+          </div>
+        ) : (
+          <span>
+            {pending
+              ? `Tap the pitch to place: ${TOKEN_LABELS[pending.kind]}`
+              : tool === "select"
+                ? "Tap an item to rotate or delete it; drag to reposition"
+                : tool === "erase"
+                  ? "Tap an item or a drawing to remove it"
+                  : "Drawing mode: drag on the pitch. Tap the active tool again to release it and scroll."}
+          </span>
+        )}
         <span className="tabular-nums">
           {tokens.filter((t) => t.kind === "player" || t.kind === "keeper").length} players · {tokens.length} items ·{" "}
           {shapes.length} drawings
@@ -991,6 +1190,7 @@ export function TacticsBoard({
               {paletteItems.map((item, i) => {
                 const color = panel === "players" && item.kind !== "ball" ? (i === 0 ? teamColor : item.color!) : item.color!;
                 const active = pending?.kind === item.kind && pending.color === color;
+                const iconBox = item.kind === "goal" ? "-54 -28 108 56" : "-32 -28 64 56";
                 return (
                   <button
                     key={item.label}
@@ -1000,13 +1200,16 @@ export function TacticsBoard({
                       setTool("select");
                     }}
                     className={cn(
-                      "flex size-14 shrink-0 items-center justify-center rounded-md border bg-pitch/40 lg:aspect-square lg:size-auto",
+                      "flex min-w-[68px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border bg-pitch/40 px-1 py-1.5 lg:min-w-0",
                       active ? "border-primary ring-1 ring-primary" : "border-border",
                     )}
                   >
-                    <svg viewBox="-30 -30 60 60" className="size-9">
+                    <svg viewBox={iconBox} className="h-8 w-full max-w-[54px]">
                       <TokenShape token={{ id: item.label, kind: item.kind, x: 0, y: 0, color, label: "" }} />
                     </svg>
+                    <span className="max-w-full truncate text-[10px] font-medium leading-tight text-foreground">
+                      {item.label}
+                    </span>
                   </button>
                 );
               })}
@@ -1120,16 +1323,74 @@ export function TacticsBoard({
                 );
               })}
 
-            {tokens.map((t) => (
-              <g
-                key={t.id}
-                transform={`translate(${t.x} ${t.y})`}
-                onPointerDown={(e) => onTokenDown(e, t.id)}
-                style={{ cursor: tool === "erase" ? "pointer" : "grab", touchAction: "none" }}
-              >
-                <TokenShape token={t} />
-              </g>
-            ))}
+            {tokens.map((t) => {
+              const isSelected = t.id === selectedId && tool !== "erase";
+              const canRotate = ROTATABLE_KINDS.has(t.kind);
+              const ringR =
+                t.kind === "goal" ? 52 : t.kind === "minigoal" || t.kind === "gate" ? 33 : t.kind === "ladder" ? 31 : 26;
+              const handleY = t.kind === "goal" ? -34 : t.kind === "ladder" ? -42 : -36;
+              return (
+                <g
+                  key={t.id}
+                  transform={`translate(${t.x} ${t.y}) rotate(${t.rotation ?? 0})`}
+                  onPointerDown={(e) => onTokenDown(e, t.id)}
+                  style={{ cursor: tool === "erase" ? "pointer" : "grab", touchAction: "none" }}
+                >
+                  <TokenShape token={t} />
+                  {isSelected ? (
+                    <g data-export-ignore="true">
+                      <circle
+                        r={ringR}
+                        fill="none"
+                        stroke="#facc15"
+                        strokeWidth={2}
+                        strokeDasharray="5 4"
+                        pointerEvents="none"
+                      />
+                      {canRotate ? (
+                        <g
+                          role="button"
+                          aria-label={`Rotate ${TOKEN_LABELS[t.kind]}`}
+                          style={{ cursor: "grab", touchAction: "none" }}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            push();
+                            rotateId.current = t.id;
+                            (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+                          }}
+                        >
+                          <line
+                            x1={0}
+                            y1={-ringR + 12}
+                            x2={0}
+                            y2={handleY}
+                            stroke="#facc15"
+                            strokeWidth={2}
+                            pointerEvents="none"
+                          />
+                          <circle
+                            cx={0}
+                            cy={handleY}
+                            r={11}
+                            fill="#facc15"
+                            stroke="#0b1a14"
+                            strokeWidth={2.2}
+                          />
+                          <path
+                            d={`M -4 ${handleY - 1} A 4.5 4.5 0 1 1 3 ${handleY + 3}`}
+                            fill="none"
+                            stroke="#0b1a14"
+                            strokeWidth={1.8}
+                            strokeLinecap="round"
+                            pointerEvents="none"
+                          />
+                        </g>
+                      ) : null}
+                    </g>
+                  ) : null}
+                </g>
+              );
+            })}
 
             {pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full"
               ? (() => {
@@ -1144,6 +1405,7 @@ export function TacticsBoard({
                         fill="none"
                         stroke="transparent"
                         strokeWidth={14}
+                        pointerEvents={pending || tool !== "select" ? "none" : "stroke"}
                         style={{ cursor: "move", touchAction: "none" }}
                         onPointerDown={startBoxMove}
                       />
