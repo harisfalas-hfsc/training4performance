@@ -42,6 +42,7 @@ export function PitchPresetDesigner({
   description = "",
   boardSvgRef,
   showInteractivePitchPreview = false,
+  layout = "horizontal",
 }: {
   value: PitchLoadInput;
   onChange: (next: PitchLoadInput, estimate: PitchLoadEstimate, drawing: BoardDrawing) => void;
@@ -51,7 +52,10 @@ export function PitchPresetDesigner({
   boardSvgRef?: React.RefObject<SVGSVGElement | null>;
   /** When true (e.g. public calculator), renders an interactive drag-to-resize mini pitch right inside this panel. */
   showInteractivePitchPreview?: boolean;
+  /** "sidebar" renders a compact vertical layout designed to sit beside the Tactics Board without scrolling. */
+  layout?: "horizontal" | "sidebar";
 }) {
+  const isSidebar = layout === "sidebar";
   const [category, setCategory] = useState<DrillCategoryId>("ssg");
   const [activePresetId, setActivePresetId] = useState<string>("ssg-5v5");
   const previewSvgRef = useRef<SVGSVGElement | null>(null);
@@ -123,15 +127,15 @@ export function PitchPresetDesigner({
   const previewDrawing = useMemo(() => buildPresetDrawing(value, category), [value, category]);
 
   return (
-    <section className="panel p-4">
+    <section className={cn(isSidebar ? "p-3" : "panel p-4")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Sparkles className="size-4 text-primary" />
-          <h2 className="font-display text-sm font-semibold uppercase tracking-wide">
-            1-Tap Drill Presets &amp; Live Pitch Load
+          <h2 className="font-display text-xs font-semibold uppercase tracking-wide sm:text-sm">
+            {isSidebar ? "1-Tap Presets" : "1-Tap Drill Presets & Live Pitch Load"}
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <MethodologyButton topic="pitch-load" />
           <button
             type="button"
@@ -144,16 +148,19 @@ export function PitchPresetDesigner({
                 svgElement: boardSvgRef?.current ?? previewSvgRef.current,
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md bg-primary font-semibold text-primary-foreground transition-opacity hover:opacity-90",
+              isSidebar ? "px-2 py-1 text-[0.7rem]" : "gap-1.5 px-3 py-1.5 text-xs",
+            )}
           >
             <Download className="size-3.5" />
-            <span>WhatsApp / PNG Card</span>
+            <span>{isSidebar ? "PNG Card" : "WhatsApp / PNG Card"}</span>
           </button>
         </div>
       </div>
 
       {/* Row 1: 1-Tap Category */}
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className={cn("flex flex-wrap gap-1.5", isSidebar ? "mt-2.5" : "mt-3")}>
         {DRILL_CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -164,7 +171,8 @@ export function PitchPresetDesigner({
               if (first) selectPreset(first);
             }}
             className={cn(
-              "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
+              "rounded-md border font-semibold transition-colors",
+              isSidebar ? "px-2 py-1 text-[0.7rem]" : "px-3 py-1.5 text-xs",
               category === c.id
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-surface-2 text-muted-foreground hover:border-primary hover:text-foreground",
@@ -176,7 +184,7 @@ export function PitchPresetDesigner({
       </div>
 
       {/* Row 2: 1-Tap Format */}
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+      <div className={cn("flex flex-wrap items-center gap-1.5", isSidebar ? "mt-2" : "mt-2.5")}>
         <span className="eyebrow mr-1">Format:</span>
         {presetsInCategory.map((p) => (
           <button
@@ -184,7 +192,8 @@ export function PitchPresetDesigner({
             type="button"
             onClick={() => selectPreset(p)}
             className={cn(
-              "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+              "rounded-md border font-medium transition-colors",
+              isSidebar ? "px-2 py-0.5 text-[0.7rem]" : "px-2.5 py-1 text-xs",
               activePresetId === p.id
                 ? "border-primary bg-primary/15 text-primary"
                 : "border-border text-muted-foreground hover:border-primary hover:text-foreground",
@@ -199,12 +208,17 @@ export function PitchPresetDesigner({
           title="Reload players & cones onto pitch"
           className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[0.7rem] text-muted-foreground hover:border-primary hover:text-primary"
         >
-          <RefreshCw className="size-3" /> Reset layout
+          <RefreshCw className="size-3" /> {isSidebar ? "Reset" : "Reset layout"}
         </button>
       </div>
 
       {/* Row 3: Goalposts, Floaters, Players & Active Time */}
-      <div className="mt-3 grid gap-3 rounded-lg border border-border bg-surface-2/50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={cn(
+          "mt-2.5 grid rounded-lg border border-border bg-surface-2/50",
+          isSidebar ? "gap-2.5 p-2.5 grid-cols-1" : "mt-3 gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4",
+        )}
+      >
         <div>
           <span className="eyebrow block">Goalposts</span>
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -226,7 +240,8 @@ export function PitchPresetDesigner({
           </div>
         </div>
 
-        <div>
+        <div className={cn(isSidebar && "grid grid-cols-1 gap-2.5")}>
+          <div>
           <span className="eyebrow block">Players &amp; Neutrals</span>
           <div className="mt-1.5 flex items-center gap-1.5">
             <input
@@ -266,17 +281,19 @@ export function PitchPresetDesigner({
               ))}
             </div>
           </div>
+          </div>
         </div>
 
+        <div className={cn(isSidebar ? "grid grid-cols-2 gap-2" : "contents")}>
         <div>
-          <span className="eyebrow block">Pitch size (Length × Width m)</span>
+          <span className="eyebrow block">{isSidebar ? "Pitch (L × W m)" : "Pitch size (Length × Width m)"}</span>
           <div className="mt-1.5 flex items-center gap-1.5">
             <input
               type="number"
               min={8}
               max={FULL_PITCH_LENGTH_M}
               aria-label="Pitch length in meters"
-              className="control w-16 text-center"
+              className={cn("control text-center", isSidebar ? "w-14 px-1" : "w-16")}
               value={value.lengthM}
               onChange={(e) =>
                 emit({ ...value, lengthM: Math.max(8, Math.min(FULL_PITCH_LENGTH_M, Number(e.target.value) || 8)) })
@@ -288,25 +305,25 @@ export function PitchPresetDesigner({
               min={8}
               max={FULL_PITCH_WIDTH_M}
               aria-label="Pitch width in meters"
-              className="control w-16 text-center"
+              className={cn("control text-center", isSidebar ? "w-14 px-1" : "w-16")}
               value={value.widthM}
               onChange={(e) =>
                 emit({ ...value, widthM: Math.max(8, Math.min(FULL_PITCH_WIDTH_M, Number(e.target.value) || 8)) })
               }
             />
-            <span className="text-xs text-muted-foreground">m</span>
+            {!isSidebar ? <span className="text-xs text-muted-foreground">m</span> : null}
           </div>
         </div>
 
         <div>
-          <span className="eyebrow block">Sets × Active minutes</span>
+          <span className="eyebrow block">{isSidebar ? "Sets × Min" : "Sets × Active minutes"}</span>
           <div className="mt-1.5 flex items-center gap-1.5">
             <input
               type="number"
               min={1}
               max={20}
               aria-label="Number of sets"
-              className="control w-14 text-center"
+              className={cn("control text-center", isSidebar ? "w-12 px-1" : "w-14")}
               value={value.sets}
               onChange={(e) => emit({ ...value, sets: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
             />
@@ -316,14 +333,15 @@ export function PitchPresetDesigner({
               min={1}
               max={45}
               aria-label="Minutes per set"
-              className="control w-16 text-center"
+              className={cn("control text-center", isSidebar ? "w-12 px-1" : "w-16")}
               value={value.minutesPerSet}
               onChange={(e) =>
                 emit({ ...value, minutesPerSet: Math.max(1, Math.min(45, Number(e.target.value) || 1)) })
               }
             />
-            <span className="text-xs text-muted-foreground">min</span>
+            {!isSidebar ? <span className="text-xs text-muted-foreground">min</span> : null}
           </div>
+        </div>
         </div>
       </div>
 
@@ -474,10 +492,10 @@ export function PitchPresetDesigner({
       ) : null}
 
       {/* Live Estimated Physical Target Strip */}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-lg border border-border bg-background p-2.5">
+      <div className={cn("mt-2.5 grid gap-2", isSidebar ? "grid-cols-2" : "mt-3 sm:grid-cols-2 lg:grid-cols-5")}>
+        <div className={cn("rounded-lg border border-border bg-background", isSidebar ? "p-2" : "p-2.5")}>
           <p className="eyebrow">Area / Player</p>
-          <p className="mt-0.5 font-display text-lg font-bold tabular-nums text-foreground">
+          <p className={cn("mt-0.5 font-display font-bold tabular-nums text-foreground", isSidebar ? "text-base" : "text-lg")}>
             {Math.round(estimate.areaPerPlayer)} m²
           </p>
           <p className="text-[0.68rem] text-muted-foreground">
@@ -485,9 +503,9 @@ export function PitchPresetDesigner({
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-2.5">
-          <p className="eyebrow">Est. HSR (19.8–25.2)</p>
-          <p className="mt-0.5 font-display text-lg font-bold tabular-nums text-primary">
+        <div className={cn("rounded-lg border border-border bg-background", isSidebar ? "p-2" : "p-2.5")}>
+          <p className="eyebrow">{isSidebar ? "Est. HSR" : "Est. HSR (19.8–25.2)"}</p>
+          <p className={cn("mt-0.5 font-display font-bold tabular-nums text-primary", isSidebar ? "text-base" : "text-lg")}>
             {estimate.hsrM !== null ? `${estimate.hsrM} m` : "—"}
           </p>
           <p className="text-[0.68rem] text-muted-foreground">
@@ -495,25 +513,25 @@ export function PitchPresetDesigner({
           </p>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-2.5">
-          <p className="eyebrow">Est. Sprints (&gt;25.2)</p>
-          <p className="mt-0.5 font-display text-lg font-bold tabular-nums text-foreground">
+        <div className={cn("rounded-lg border border-border bg-background", isSidebar ? "p-2" : "p-2.5")}>
+          <p className="eyebrow">{isSidebar ? "Est. Sprints" : "Est. Sprints (>25.2)"}</p>
+          <p className={cn("mt-0.5 font-display font-bold tabular-nums text-foreground", isSidebar ? "text-base" : "text-lg")}>
             {estimate.sprintM !== null ? `${estimate.sprintM} m` : "—"}
           </p>
           <p className="text-[0.68rem] text-muted-foreground">per outfield player</p>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-2.5">
-          <p className="eyebrow">Est. Total Distance</p>
-          <p className="mt-0.5 font-display text-lg font-bold tabular-nums text-foreground">
+        <div className={cn("rounded-lg border border-border bg-background", isSidebar ? "p-2" : "p-2.5")}>
+          <p className="eyebrow">{isSidebar ? "Total Dist." : "Est. Total Distance"}</p>
+          <p className={cn("mt-0.5 font-display font-bold tabular-nums text-foreground", isSidebar ? "text-base" : "text-lg")}>
             {estimate.totalDistanceM.toLocaleString()} m
           </p>
           <p className="text-[0.68rem] text-muted-foreground">{estimate.activeMinutes} active min</p>
         </div>
 
-        <div className="rounded-lg border border-border bg-background p-2.5">
+        <div className={cn("rounded-lg border border-border bg-background", isSidebar ? "col-span-2 p-2" : "p-2.5")}>
           <p className="eyebrow">Load Profile</p>
-          <p className="mt-0.5 font-display text-lg font-bold text-foreground">{estimate.intensity}</p>
+          <p className={cn("mt-0.5 font-display font-bold text-foreground", isSidebar ? "text-base" : "text-lg")}>{estimate.intensity}</p>
           <p className="text-[0.68rem] text-muted-foreground">Mech. load: {estimate.mechanicalLoad}</p>
         </div>
       </div>

@@ -455,6 +455,8 @@ export function TacticsBoard({
   pitchSize,
   onPitchSizeChange,
   svgRefOut,
+  defaultPanel = "players",
+  defaultOrientation = "portrait",
 }: {
   initialTokens?: BoardToken[];
   drawing?: BoardDrawing | null;
@@ -470,6 +472,10 @@ export function TacticsBoard({
   onPitchSizeChange?: (next: { lengthM: number; widthM: number }) => void;
   /** Optional ref to expose the live SVG element for PNG/WhatsApp card export. */
   svgRefOut?: React.MutableRefObject<SVGSVGElement | null>;
+  /** Initial palette drawer state ("players", "equipment", or null to start collapsed). */
+  defaultPanel?: "players" | "equipment" | null;
+  /** Default pitch orientation when no saved drawing specifies one. */
+  defaultOrientation?: Orientation;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const setSvgNode = useCallback(
@@ -479,14 +485,14 @@ export function TacticsBoard({
     },
     [svgRefOut],
   );
-  const [orientation, setOrientation] = useState<Orientation>(initialDrawing?.orientation ?? "portrait");
+  const [orientation, setOrientation] = useState<Orientation>(initialDrawing?.orientation ?? defaultOrientation);
   const [view, setView] = useState<PitchView>(normView(initialDrawing?.view));
   const [field, setField] = useState<FieldType>(normField(initialDrawing?.field));
   const [tool, setTool] = useState<Tool>("select");
   const [tokens, setTokens] = useState<BoardToken[]>(initialDrawing?.tokens ?? initialTokens);
   const [shapes, setShapes] = useState<BoardShape[]>(initialDrawing?.shapes ?? []);
   const [history, setHistory] = useState<Snapshot[]>([]);
-  const [panel, setPanel] = useState<"players" | "equipment" | null>("players");
+  const [panel, setPanel] = useState<"players" | "equipment" | null>(defaultPanel);
   const [pending, setPending] = useState<{ kind: TokenKind; color: string } | null>(null);
   const [drawColor, setDrawColor] = useState(DRAW_COLORS[0]!);
   const [teamColor, setTeamColor] = useState<string>(TEAM_COLORS[0]!.value);
@@ -884,7 +890,9 @@ export function TacticsBoard({
 
       <div
         className={cn(
-          "grid grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[170px_minmax(0,1fr)]",
+          panel
+            ? "grid grid-cols-[minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[170px_minmax(0,1fr)]"
+            : "grid grid-cols-[minmax(0,1fr)] p-3",
           fullscreen && "min-h-0 flex-1 overflow-auto",
         )}
       >
