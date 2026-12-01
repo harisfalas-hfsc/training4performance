@@ -623,7 +623,9 @@ export function buildPresetDrawing(input: PitchLoadInput, category?: DrillCatego
     {
       id: "playing-area-zone",
       tool: "zone",
-      color: "#facc15",
+      color: "#f8fafc",
+      customColor: false,
+      rotation: 0,
       points: [
         { x: box.x, y: box.y },
         { x: box.x + box.w, y: box.y + box.h },

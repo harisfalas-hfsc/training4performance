@@ -117,9 +117,38 @@ export interface BoardShape {
   tool: Exclude<Tool, "select" | "erase" | "text">;
   color: string;
   points: { x: number; y: number }[];
+  /** Rotation around the shape centre, used by the adjustable drill area. */
+  rotation?: number;
+  /** Preset areas default to white until the coach explicitly picks a colour. */
+  customColor?: boolean;
 }
 
 type Snapshot = { tokens: BoardToken[]; shapes: BoardShape[] };
+
+type BoxRect = { x: number; y: number; w: number; h: number };
+
+function rotatePoint(x: number, y: number, cx: number, cy: number, degrees: number) {
+  const radians = (degrees * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const dx = x - cx;
+  const dy = y - cy;
+  return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos };
+}
+
+function tokensInBox(tokens: BoardToken[], box: BoxRect, rotation = 0, pad = 28) {
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  return tokens.filter((token) => {
+    const local = rotatePoint(token.x, token.y, cx, cy, -rotation);
+    return (
+      local.x >= box.x - pad &&
+      local.x <= box.x + box.w + pad &&
+      local.y >= box.y - pad &&
+      local.y <= box.y + box.h + pad
+    );
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* palette                                                             */
@@ -604,13 +633,21 @@ export function TacticsBoard({
   const [ownFullscreen, setOwnFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [zoneSelected, setZoneSelected] = useState(false);
   const dragId = useRef<string | null>(null);
   const rotateId = useRef<string | null>(null);
-  const boxHandle = useRef<"se" | "e" | "s" | "move" | null>(null);
+  const boxHandle = useRef<"se" | "e" | "s" | "move" | "rotate" | null>(null);
   const boxDragRef = useRef<{
     startPt: { x: number; y: number };
-    startBox: { x: number; y: number; w: number; h: number };
+    startBox: BoxRect;
     tokens: { id: string; x: number; y: number }[];
+  } | null>(null);
+  const boxRotateRef = useRef<{
+    cx: number;
+    cy: number;
+    startPointerAngle: number;
+    startRotation: number;
+    tokens: { id: string; x: number; y: number; rotation: number }[];
   } | null>(null);
   const drawing = useRef<BoardShape | null>(null);
   const [, force] = useState(0);
@@ -713,20 +750,67 @@ export function TacticsBoard({
     if (!pitchSize || !onPitchSizeChange || pending || tool !== "select") return;
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    setSelectedId(null);
+    setZoneSelected(true);
     push();
     const startBox = resolvePitchBox(shapes, pitchSize);
-    const pad = 28;
-    const captured = tokens
-      .filter(
-        (t) =>
-          t.x >= startBox.x - pad &&
-          t.x <= startBox.x + startBox.w + pad &&
-          t.y >= startBox.y - pad &&
-          t.y <= startBox.y + startBox.h + pad,
-      )
-      .map((t) => ({ id: t.id, x: t.x, y: t.y }));
+    const rotation = shapes.find((s) => s.id === "playing-area-zone")?.rotation ?? 0;
+    const captured = tokensInBox(tokens, startBox, rotation).map((t) => ({ id: t.id, x: t.x, y: t.y }));
     boxDragRef.current = { startPt: toPoint(e), startBox, tokens: captured };
     boxHandle.current = "move";
+  };
+
+  const setZoneColor = (color: string) => {
+    push();
+    setShapes((prev) =>
+      prev.map((shape) =>
+        shape.id === "playing-area-zone" ? { ...shape, color, customColor: true } : shape,
+      ),
+    );
+  };
+
+  const rotateZone = (deltaDeg: number) => {
+    if (!pitchSize) return;
+    const box = resolvePitchBox(shapes, pitchSize);
+    const zone = shapes.find((shape) => shape.id === "playing-area-zone");
+    if (!zone) return;
+    const rotation = zone.rotation ?? 0;
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    const captured = tokensInBox(tokens, box, rotation).map((token) => ({
+      id: token.id,
+      x: token.x,
+      y: token.y,
+      rotation: token.rotation ?? 0,
+    }));
+    const moved = new Map(captured.map((token) => [token.id, token]));
+    push();
+    setShapes((prev) =>
+      prev.map((shape) =>
+        shape.id === "playing-area-zone"
+          ? { ...shape, rotation: normDeg(rotation + deltaDeg) }
+          : shape,
+      ),
+    );
+    setTokens((prev) =>
+      prev.map((token) => {
+        const original = moved.get(token.id);
+        if (!original) return token;
+        const point = rotatePoint(original.x, original.y, cx, cy, deltaDeg);
+        return {
+          ...token,
+          x: Math.round(point.x),
+          y: Math.round(point.y),
+          rotation: normDeg(original.rotation + deltaDeg),
+        };
+      }),
+    );
+  };
+
+  const deleteZone = () => {
+    push();
+    setShapes((prev) => prev.filter((shape) => shape.id !== "playing-area-zone"));
+    setZoneSelected(false);
   };
 
   const addToken = (kind: TokenKind, color: string, x: number, y: number) => {
@@ -771,10 +855,14 @@ export function TacticsBoard({
     () => (selectedId ? tokens.find((t) => t.id === selectedId) ?? null : null),
     [selectedId, tokens],
   );
+  const selectedZone = zoneSelected
+    ? shapes.find((shape) => shape.id === "playing-area-zone") ?? null
+    : null;
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const p = toPoint(e);
 
+    if (pending || (tool !== "select" && tool !== "erase")) setZoneSelected(false);
     if (pending) {
       addToken(pending.kind, pending.color, p.x, p.y);
       return;
@@ -789,6 +877,7 @@ export function TacticsBoard({
     }
     if (tool === "select" || tool === "erase") {
       setSelectedId(null);
+      setZoneSelected(false);
       return;
     }
 
@@ -801,6 +890,34 @@ export function TacticsBoard({
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (boxHandle.current && pitchSize && onPitchSizeChange) {
       const p = toPoint(e);
+      if (boxHandle.current === "rotate" && boxRotateRef.current) {
+        const drag = boxRotateRef.current;
+        const pointerAngle = (Math.atan2(p.y - drag.cy, p.x - drag.cx) * 180) / Math.PI;
+        const step = e.shiftKey ? 15 : 5;
+        const delta = Math.round(((pointerAngle - drag.startPointerAngle) / step)) * step;
+        const nextRotation = normDeg(drag.startRotation + delta);
+        const appliedDelta = nextRotation - drag.startRotation;
+        const originals = new Map(drag.tokens.map((token) => [token.id, token]));
+        setShapes((prev) =>
+          prev.map((shape) =>
+            shape.id === "playing-area-zone" ? { ...shape, rotation: nextRotation } : shape,
+          ),
+        );
+        setTokens((prev) =>
+          prev.map((token) => {
+            const original = originals.get(token.id);
+            if (!original) return token;
+            const point = rotatePoint(original.x, original.y, drag.cx, drag.cy, appliedDelta);
+            return {
+              ...token,
+              x: Math.round(point.x),
+              y: Math.round(point.y),
+              rotation: normDeg(original.rotation + appliedDelta),
+            };
+          }),
+        );
+        return;
+      }
       if (boxHandle.current === "move" && boxDragRef.current) {
         const drag = boxDragRef.current;
         const nx = Math.round(Math.max(22, Math.min(978 - drag.startBox.w, drag.startBox.x + (p.x - drag.startPt.x))));
@@ -820,7 +937,9 @@ export function TacticsBoard({
                 {
                   id: "playing-area-zone",
                   tool: "zone",
-                  color: "#facc15",
+                  color: "#f8fafc",
+                  customColor: false,
+                  rotation: 0,
                   points: [{ x: nx, y: ny }, { x: nx + drag.startBox.w, y: ny + drag.startBox.h }],
                 },
               ],
@@ -836,8 +955,16 @@ export function TacticsBoard({
         return;
       }
       const cur = resolvePitchBox(shapes, pitchSize);
-      const nextW = boxHandle.current === "s" ? cur.w : Math.max(75, Math.min(978 - cur.x, p.x - cur.x));
-      const nextH = boxHandle.current === "e" ? cur.h : Math.max(75, Math.min(658 - cur.y, p.y - cur.y));
+      const rotation = shapes.find((shape) => shape.id === "playing-area-zone")?.rotation ?? 0;
+      const localPoint = rotatePoint(
+        p.x,
+        p.y,
+        cur.x + cur.w / 2,
+        cur.y + cur.h / 2,
+        -rotation,
+      );
+      const nextW = boxHandle.current === "s" ? cur.w : Math.max(75, Math.min(978 - cur.x, localPoint.x - cur.x));
+      const nextH = boxHandle.current === "e" ? cur.h : Math.max(75, Math.min(658 - cur.y, localPoint.y - cur.y));
       const next = pitchBoxToMeters({ x: cur.x, y: cur.y, w: nextW, h: nextH });
       if (next.lengthM !== pitchSize.lengthM || next.widthM !== pitchSize.widthM) {
         const nb = metersToPitchBox(next.lengthM, next.widthM);
@@ -855,7 +982,9 @@ export function TacticsBoard({
                 {
                   id: "playing-area-zone",
                   tool: "zone",
-                  color: "#facc15",
+                  color: "#f8fafc",
+                  customColor: false,
+                  rotation: 0,
                   points: [{ x: rx, y: ry }, { x: rx + nb.w, y: ry + nb.h }],
                 },
               ],
@@ -904,10 +1033,12 @@ export function TacticsBoard({
     rotateId.current = null;
     boxHandle.current = null;
     boxDragRef.current = null;
+    boxRotateRef.current = null;
   };
 
   const onTokenDown = (e: React.PointerEvent, id: string) => {
     e.stopPropagation();
+    setZoneSelected(false);
     if (tool === "erase") {
       push();
       setTokens((prev) => prev.filter((t) => t.id !== id));
@@ -933,6 +1064,7 @@ export function TacticsBoard({
     setTokens([]);
     setShapes([]);
     setSelectedId(null);
+    setZoneSelected(false);
   };
 
   const exportPng = async () => {
@@ -1099,7 +1231,54 @@ export function TacticsBoard({
 
       {/* status line */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
-        {selectedToken ? (
+        {selectedZone && pitchSize ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-foreground">
+              Drill area · {pitchSize.lengthM} × {pitchSize.widthM} m · {normDeg(selectedZone.rotation ?? 0)}°
+            </span>
+            <span className="ml-1 flex items-center gap-1" aria-label="Drill area line colour">
+              {DRAW_COLORS.slice(0, 4).map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  title={`Drill area line colour ${color}`}
+                  aria-label={`Drill area line colour ${color}`}
+                  aria-pressed={selectedZone.color === color}
+                  onClick={() => setZoneColor(color)}
+                  style={{ background: color }}
+                  className={cn(
+                    "size-5 rounded-full border-2",
+                    selectedZone.color === color ? "border-primary" : "border-border",
+                  )}
+                />
+              ))}
+            </span>
+            <button
+              type="button"
+              onClick={() => rotateZone(-90)}
+              className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+              title="Rotate drill area 90° left"
+            >
+              <RotateCcw className="size-3" /> -90°
+            </button>
+            <button
+              type="button"
+              onClick={() => rotateZone(90)}
+              className="inline-flex items-center gap-1 rounded border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted"
+              title="Rotate drill area 90° right"
+            >
+              <RotateCw className="size-3" /> +90°
+            </button>
+            <button
+              type="button"
+              onClick={deleteZone}
+              className="inline-flex items-center gap-1 rounded border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive/20"
+              title="Remove the drill area outline; players and equipment stay"
+            >
+              <Trash2 className="size-3" /> Delete area
+            </button>
+          </div>
+        ) : selectedToken ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground">
               {TOKEN_LABELS[selectedToken.kind]}
@@ -1147,7 +1326,7 @@ export function TacticsBoard({
             {pending
               ? `Tap the pitch to place: ${TOKEN_LABELS[pending.kind]}`
               : tool === "select"
-                ? "Tap an item to rotate or delete it; drag to reposition"
+                ? "Tap the drill area for colour, move, resize, rotate and delete controls; tap outside to finish"
                 : tool === "erase"
                   ? "Tap an item or a drawing to remove it"
                   : "Drawing mode: drag on the pitch. Tap the active tool again to release it and scroll."}
@@ -1287,23 +1466,32 @@ export function TacticsBoard({
               .map((s) => {
                 const a = s.points[0]!;
                 const b = s.points[s.points.length - 1]!;
+                const isPlayingArea = s.id === "playing-area-zone";
+                const isSelected = isPlayingArea && zoneSelected;
+                const rotation = isPlayingArea ? s.rotation ?? 0 : 0;
+                const cx = (a.x + b.x) / 2;
+                const cy = (a.y + b.y) / 2;
+                const lineColor = isPlayingArea && !s.customColor && !isSelected ? "#f8fafc" : s.color;
                 const canMoveZone =
-                  s.id === "playing-area-zone" &&
+                  isPlayingArea &&
                   tool === "select" &&
                   !pending &&
                   Boolean(pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full");
                 return s.tool === "zone" ? (
                   <rect
                     key={s.id}
+                    data-playing-area={isPlayingArea ? "true" : undefined}
+                    data-selected={isPlayingArea ? String(isSelected) : undefined}
                     x={Math.min(a.x, b.x)}
                     y={Math.min(a.y, b.y)}
                     width={Math.abs(b.x - a.x)}
                     height={Math.abs(b.y - a.y)}
-                    fill={s.color}
-                    fillOpacity={0.14}
-                    stroke={s.color}
+                    transform={rotation ? `rotate(${rotation} ${cx} ${cy})` : undefined}
+                    fill={isPlayingArea && !isSelected ? "transparent" : lineColor}
+                    fillOpacity={isPlayingArea ? (isSelected ? 0.08 : 0) : 0.14}
+                    stroke={lineColor}
                     strokeWidth={4}
-                    strokeDasharray="14 10"
+                    strokeDasharray={isPlayingArea && !isSelected ? undefined : "14 10"}
                     style={canMoveZone ? { cursor: "move", touchAction: "none" } : undefined}
                     onPointerDown={(e) => (canMoveZone ? startBoxMove(e) : eraseShape(e, s.id))}
                   />
@@ -1392,16 +1580,29 @@ export function TacticsBoard({
               );
             })}
 
-            {pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full"
+            {pitchSize &&
+            onPitchSizeChange &&
+            orientation === "landscape" &&
+            view === "full" &&
+            shapes.some((shape) => shape.id === "playing-area-zone")
               ? (() => {
                   const bx = resolvePitchBox(shapes, pitchSize);
+                  const zone = shapes.find((shape) => shape.id === "playing-area-zone")!;
+                  const rotation = zone.rotation ?? 0;
+                  const cx = bx.x + bx.w / 2;
+                  const cy = bx.y + bx.h / 2;
+                  const lineColor = !zone.customColor && !zoneSelected ? "#f8fafc" : zone.color;
+                  const lengthLabel = rotatePoint(cx, bx.y - 14, cx, cy, rotation);
+                  const widthLabel = rotatePoint(bx.x + bx.w + 34, cy, cx, cy, rotation);
                   return (
                     <g>
                       <rect
+                        data-playing-area-hit="true"
                         x={bx.x}
                         y={bx.y}
                         width={bx.w}
                         height={bx.h}
+                        transform={rotation ? `rotate(${rotation} ${cx} ${cy})` : undefined}
                         fill="none"
                         stroke="transparent"
                         strokeWidth={14}
@@ -1410,10 +1611,13 @@ export function TacticsBoard({
                         onPointerDown={startBoxMove}
                       />
                       <text
-                        x={bx.x + bx.w / 2}
-                        y={bx.y < 48 ? bx.y + 24 : bx.y - 10}
+                        x={Math.max(36, Math.min(964, lengthLabel.x))}
+                        y={Math.max(24, Math.min(656, lengthLabel.y))}
                         textAnchor="middle"
-                        fill="#fef08a"
+                        fill={lineColor}
+                        stroke="#0b1a14"
+                        strokeWidth={3}
+                        paintOrder="stroke"
                         fontSize="18"
                         fontWeight="700"
                         pointerEvents="none"
@@ -1421,16 +1625,24 @@ export function TacticsBoard({
                         {pitchSize.lengthM} m
                       </text>
                       <text
-                        x={bx.x + bx.w > 925 ? bx.x + bx.w - 34 : bx.x + bx.w + 34}
-                        y={bx.y + bx.h / 2}
+                        x={Math.max(36, Math.min(964, widthLabel.x))}
+                        y={Math.max(24, Math.min(656, widthLabel.y))}
                         textAnchor="middle"
-                        fill="#fef08a"
+                        fill={lineColor}
+                        stroke="#0b1a14"
+                        strokeWidth={3}
+                        paintOrder="stroke"
                         fontSize="18"
                         fontWeight="700"
                         pointerEvents="none"
                       >
                         {pitchSize.widthM} m
                       </text>
+                      {zoneSelected ? (
+                        <g
+                          data-export-ignore="true"
+                          transform={rotation ? `rotate(${rotation} ${cx} ${cy})` : undefined}
+                        >
                       <g
                         role="button"
                         aria-label="Move drill zone"
@@ -1505,6 +1717,58 @@ export function TacticsBoard({
                           boxHandle.current = "s";
                         }}
                       />
+                      <g
+                        role="button"
+                        aria-label="Rotate drill area"
+                        style={{ cursor: "grab", touchAction: "none" }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          const point = toPoint(e);
+                          push();
+                          boxRotateRef.current = {
+                            cx,
+                            cy,
+                            startPointerAngle: (Math.atan2(point.y - cy, point.x - cx) * 180) / Math.PI,
+                            startRotation: rotation,
+                            tokens: tokensInBox(tokens, bx, rotation).map((token) => ({
+                              id: token.id,
+                              x: token.x,
+                              y: token.y,
+                              rotation: token.rotation ?? 0,
+                            })),
+                          };
+                          boxHandle.current = "rotate";
+                        }}
+                      >
+                        <line
+                          x1={cx}
+                          y1={bx.y}
+                          x2={cx}
+                          y2={bx.y - 44}
+                          stroke="#facc15"
+                          strokeWidth={2}
+                          pointerEvents="none"
+                        />
+                        <circle
+                          cx={cx}
+                          cy={bx.y - 48}
+                          r={12}
+                          fill="#facc15"
+                          stroke="#0b1a14"
+                          strokeWidth={2.2}
+                        />
+                        <path
+                          d={`M ${cx - 4} ${bx.y - 49} A 4.5 4.5 0 1 1 ${cx + 3} ${bx.y - 45}`}
+                          fill="none"
+                          stroke="#0b1a14"
+                          strokeWidth={1.8}
+                          strokeLinecap="round"
+                          pointerEvents="none"
+                        />
+                      </g>
+                        </g>
+                      ) : null}
                     </g>
                   );
                 })()
