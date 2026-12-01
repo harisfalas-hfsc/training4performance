@@ -119,7 +119,7 @@ export async function syncWorkspace(userId: string) {
   // shows everything the coach has entered.
   writeOfflineWorkspace(userId, data, tests, true);
   if (!isOnline()) return;
-  const toJson = (value: unknown) => JSON.parse(JSON.stringify(value)) as Json;
+  const toJson = (value: unknown) => JSON.parse(JSON.stringify(value)) as NonNullable<Json>;
   const { error: pushError } = await supabase.from("workspace_data").upsert(
     {
       user_id: userId,

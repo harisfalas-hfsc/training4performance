@@ -23,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { metersToPitchBox, pitchBoxToMeters } from "@/lib/pitch-load";
 
 
 /* ------------------------------------------------------------------ */
@@ -451,6 +452,9 @@ export function TacticsBoard({
   onAutoSave,
   fullscreen: fullscreenProp,
   onFullscreenChange,
+  pitchSize,
+  onPitchSizeChange,
+  svgRefOut,
 }: {
   initialTokens?: BoardToken[];
   drawing?: BoardDrawing | null;
@@ -461,8 +465,20 @@ export function TacticsBoard({
   /** Optional controlled full-screen state (the board manages its own when omitted). */
   fullscreen?: boolean;
   onFullscreenChange?: (value: boolean) => void;
+  /** Optional resizable playing-area box (meters) rendered with drag handles on landscape full pitch. */
+  pitchSize?: { lengthM: number; widthM: number };
+  onPitchSizeChange?: (next: { lengthM: number; widthM: number }) => void;
+  /** Optional ref to expose the live SVG element for PNG/WhatsApp card export. */
+  svgRefOut?: React.MutableRefObject<SVGSVGElement | null>;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const setSvgNode = useCallback(
+    (node: SVGSVGElement | null) => {
+      (svgRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
+      if (svgRefOut) svgRefOut.current = node;
+    },
+    [svgRefOut],
+  );
   const [orientation, setOrientation] = useState<Orientation>(initialDrawing?.orientation ?? "portrait");
   const [view, setView] = useState<PitchView>(normView(initialDrawing?.view));
   const [field, setField] = useState<FieldType>(normField(initialDrawing?.field));
@@ -478,6 +494,7 @@ export function TacticsBoard({
   const [ownFullscreen, setOwnFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dragId = useRef<string | null>(null);
+  const boxHandle = useRef<"se" | "e" | "s" | null>(null);
   const drawing = useRef<BoardShape | null>(null);
   const [, force] = useState(0);
 
@@ -603,6 +620,37 @@ export function TacticsBoard({
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (boxHandle.current && pitchSize && onPitchSizeChange) {
+      const p = toPoint(e);
+      const cx = 500;
+      const cy = 340;
+      const cur = metersToPitchBox(pitchSize.lengthM, pitchSize.widthM);
+      const nextW = boxHandle.current === "s" ? cur.w : Math.max(75, Math.min(956, Math.abs(p.x - cx) * 2));
+      const nextH = boxHandle.current === "e" ? cur.h : Math.max(75, Math.min(636, Math.abs(p.y - cy) * 2));
+      const next = pitchBoxToMeters({ x: cx - nextW / 2, y: cy - nextH / 2, w: nextW, h: nextH });
+      if (next.lengthM !== pitchSize.lengthM || next.widthM !== pitchSize.widthM) {
+        const nb = metersToPitchBox(next.lengthM, next.widthM);
+        setShapes((prev) =>
+          prev.some((s) => s.id === "playing-area-zone")
+            ? prev.map((s) =>
+                s.id === "playing-area-zone"
+                  ? { ...s, points: [{ x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y + nb.h }] }
+                  : s,
+              )
+            : [
+                ...prev,
+                {
+                  id: "playing-area-zone",
+                  tool: "zone",
+                  color: "#facc15",
+                  points: [{ x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y + nb.h }],
+                },
+              ],
+        );
+        onPitchSizeChange(next);
+      }
+      return;
+    }
     if (dragId.current) {
       const p = toPoint(e);
       setTokens((prev) => prev.map((t) => (t.id === dragId.current ? { ...t, x: p.x, y: p.y } : t)));
@@ -626,6 +674,7 @@ export function TacticsBoard({
       force((n) => n + 1);
     }
     dragId.current = null;
+    boxHandle.current = null;
   };
 
   const onTokenDown = (e: React.PointerEvent, id: string) => {
@@ -899,7 +948,7 @@ export function TacticsBoard({
             }
           >
           <svg
-            ref={svgRef}
+            ref={setSvgNode}
             viewBox={`${vb.x} ${vb.y} ${w} ${h}`}
             preserveAspectRatio="none"
             className="block h-full w-full select-none"
@@ -994,6 +1043,84 @@ export function TacticsBoard({
                 <TokenShape token={t} />
               </g>
             ))}
+
+            {pitchSize && onPitchSizeChange && orientation === "landscape" && view === "full"
+              ? (() => {
+                  const bx = metersToPitchBox(pitchSize.lengthM, pitchSize.widthM);
+                  return (
+                    <g>
+                      <text
+                        x={bx.x + bx.w / 2}
+                        y={Math.max(44, bx.y - 10)}
+                        textAnchor="middle"
+                        fill="#fef08a"
+                        fontSize="18"
+                        fontWeight="700"
+                        pointerEvents="none"
+                      >
+                        {pitchSize.lengthM} m
+                      </text>
+                      <text
+                        x={Math.min(960, bx.x + bx.w + 34)}
+                        y={bx.y + bx.h / 2}
+                        textAnchor="middle"
+                        fill="#fef08a"
+                        fontSize="18"
+                        fontWeight="700"
+                        pointerEvents="none"
+                      >
+                        {pitchSize.widthM} m
+                      </text>
+                      <circle
+                        cx={bx.x + bx.w}
+                        cy={bx.y + bx.h}
+                        r={14}
+                        fill="#facc15"
+                        stroke="#0b1a14"
+                        strokeWidth={3}
+                        style={{ cursor: "nwse-resize", touchAction: "none" }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          boxHandle.current = "se";
+                        }}
+                      />
+                      <rect
+                        x={bx.x + bx.w - 8}
+                        y={bx.y + bx.h / 2 - 18}
+                        width={16}
+                        height={36}
+                        rx={4}
+                        fill="#facc15"
+                        stroke="#0b1a14"
+                        strokeWidth={2}
+                        style={{ cursor: "ew-resize", touchAction: "none" }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          boxHandle.current = "e";
+                        }}
+                      />
+                      <rect
+                        x={bx.x + bx.w / 2 - 18}
+                        y={bx.y + bx.h - 8}
+                        width={36}
+                        height={16}
+                        rx={4}
+                        fill="#facc15"
+                        stroke="#0b1a14"
+                        strokeWidth={2}
+                        style={{ cursor: "ns-resize", touchAction: "none" }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          boxHandle.current = "s";
+                        }}
+                      />
+                    </g>
+                  );
+                })()
+              : null}
           </svg>
           </div>
         </div>

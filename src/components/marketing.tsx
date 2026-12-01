@@ -184,6 +184,12 @@ export function SiteFooter() {
             <Link to="/manual" className="hover:text-foreground">
               Manual
             </Link>
+            <Link to="/tools/pitch-calculator" className="hover:text-foreground">
+              Pitch Load Calculator
+            </Link>
+            <Link to="/tools/sprint-profiler" className="hover:text-foreground">
+              Sprint Profiler
+            </Link>
             <Link to="/terms" className="hover:text-foreground">
               Terms &amp; Conditions
             </Link>

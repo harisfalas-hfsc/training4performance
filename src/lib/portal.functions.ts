@@ -325,7 +325,7 @@ export const savePlayerAccess = createServerFn({ method: "POST" })
       active: boolean;
       code: string;
       email?: string | null;
-      reports?: Json;
+      reports?: NonNullable<Json>;
       password_salt?: string;
       password_hash?: string;
     } = {
@@ -336,7 +336,7 @@ export const savePlayerAccess = createServerFn({ method: "POST" })
       code: existing?.code ?? randomHex(5).toUpperCase(),
     };
     if (data.email !== null) patch.email = data.email;
-    if (data.reports) patch.reports = data.reports as unknown as Json;
+    if (data.reports) patch.reports = data.reports as unknown as NonNullable<Json>;
     if (data.password) {
       const salt = randomHex(16);
       patch.password_salt = salt;

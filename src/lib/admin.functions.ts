@@ -315,7 +315,12 @@ export const adminSaveCustomerWorkspace = createServerFn({ method: "POST" })
       await assertAdmin(context as never);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error } = await supabaseAdmin.from("workspace_data").upsert(
-        { user_id: data.userId, team: data.team, players: data.players, updated_at: new Date().toISOString() },
+        {
+          user_id: data.userId,
+          team: (data.team ?? {}) as NonNullable<Json>,
+          players: (data.players ?? []) as NonNullable<Json>,
+          updated_at: new Date().toISOString(),
+        },
         { onConflict: "user_id" },
       );
       if (error) return { error: error.message };

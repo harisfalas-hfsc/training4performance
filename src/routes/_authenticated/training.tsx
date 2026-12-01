@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { type LibraryBlock } from "@/lib/library.functions";
 import { useOfficialLibrary } from "@/lib/use-library-blocks";
@@ -32,6 +32,8 @@ import { MetricCard, SectionTitle } from "@/components/perf-ui";
 import { T4P } from "@/components/brand-text";
 
 import { TacticsBoard, parseDrawing } from "@/components/tactics-board";
+import { PitchPresetDesigner } from "@/components/pitch-preset-designer";
+import type { PitchLoadInput } from "@/lib/pitch-load";
 import {
   addSession,
   blockDistribution,
@@ -264,6 +266,21 @@ function TrainingPage() {
   const [saved, setSaved] = useState("");
   const [drawingIndex, setDrawingIndex] = useState<number | null>(() => search.board ?? null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [modalBoardRev, setModalBoardRev] = useState(0);
+  const modalSvgRef = useRef<SVGSVGElement | null>(null);
+  const [modalPitchInput, setModalPitchInput] = useState<PitchLoadInput>({
+    lengthM: 40,
+    widthM: 30,
+    teamA: 5,
+    teamB: 5,
+    floaters: 0,
+    gkA: 1,
+    gkB: 1,
+    sets: 4,
+    minutesPerSet: 4,
+    orientation: "scoring",
+    goalMode: "standard",
+  });
 
   // The workspace hydrates after the first render, so the session for today (or
   // for the requested date) may not exist yet when this page mounts. Without
@@ -792,6 +809,26 @@ function TrainingPage() {
                                 </button>
                               </div>
                             </div>
+                            {it.pitchLoad ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.7rem] text-muted-foreground">
+                                <span className="rounded bg-surface-2 px-2 py-0.5 font-mono text-foreground">
+                                  {it.pitchLoad.lengthM}×{it.pitchLoad.widthM} m ({it.pitchLoad.areaPerPlayer} m²/player)
+                                </span>
+                                {it.pitchLoad.estHsrM !== null ? (
+                                  <span className="rounded bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                                    Est. HSR: {it.pitchLoad.estHsrM} m
+                                  </span>
+                                ) : null}
+                                {it.pitchLoad.estSprintM !== null ? (
+                                  <span className="rounded bg-surface-2 px-2 py-0.5">
+                                    Est. Sprint: {it.pitchLoad.estSprintM} m
+                                  </span>
+                                ) : null}
+                                <span className="rounded bg-surface-2 px-2 py-0.5">
+                                  Est. Dist: {it.pitchLoad.estDistanceM.toLocaleString()} m
+                                </span>
+                              </div>
+                            ) : null}
                             {gym || it.strength ? (
                               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                                 <NumField
@@ -1375,7 +1412,7 @@ function TrainingPage() {
       {/* ---------- drawing modal ---------- */}
       {drawingIndex !== null && items[drawingIndex] ? (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-background/90 p-3">
-          <div className="mx-auto max-w-5xl">
+          <div className="mx-auto max-w-5xl space-y-3">
             <div className="mb-2 flex items-center justify-between">
               <p className="font-display text-lg font-semibold">
                 Drawing — {items[drawingIndex]!.drill}
@@ -1388,9 +1425,47 @@ function TrainingPage() {
                 Close
               </button>
             </div>
+            <PitchPresetDesigner
+              value={modalPitchInput}
+              title={items[drawingIndex]!.drill}
+              description={items[drawingIndex]!.notes ?? ""}
+              boardSvgRef={modalSvgRef}
+              onChange={(next, est, nextDrawing) => {
+                setModalPitchInput(next);
+                patchItem(drawingIndex, {
+                  drawing: JSON.stringify(nextDrawing),
+                  durationMin: next.sets * next.minutesPerSet,
+                  pitchLoad: {
+                    lengthM: next.lengthM,
+                    widthM: next.widthM,
+                    areaPerPlayer: Math.round(est.areaPerPlayer),
+                    estHsrM: est.hsrM,
+                    estSprintM: est.sprintM,
+                    estDistanceM: est.totalDistanceM,
+                  },
+                });
+                setModalBoardRev((r) => r + 1);
+              }}
+              onApplyPreset={({ preset }) => {
+                if (!preset) return;
+                patchItem(drawingIndex, {
+                  drill: preset.name.toUpperCase(),
+                  purpose: preset.purpose,
+                  notes: preset.description,
+                  tags: preset.tags,
+                  durationMin: preset.sets * preset.minutesPerSet,
+                });
+              }}
+            />
             <TacticsBoard
+              key={`training-board-${drawingIndex}-${modalBoardRev}`}
               drawing={parseDrawing(items[drawingIndex]!.drawing)}
               saveLabel="Save to drill"
+              pitchSize={{ lengthM: modalPitchInput.lengthM, widthM: modalPitchInput.widthM }}
+              onPitchSizeChange={({ lengthM, widthM }) => {
+                setModalPitchInput((prev) => ({ ...prev, lengthM, widthM }));
+              }}
+              svgRefOut={modalSvgRef}
               onAutoSave={(d) => patchItem(drawingIndex, { drawing: JSON.stringify(d) })}
               onSave={(d) => {
                 patchItem(drawingIndex, { drawing: JSON.stringify(d) });

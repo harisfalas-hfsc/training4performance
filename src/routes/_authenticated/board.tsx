@@ -1,10 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { SectionTitle } from "@/components/perf-ui";
 import { parseDrawing, TacticsBoard } from "@/components/tactics-board";
+import { PitchPresetDesigner } from "@/components/pitch-preset-designer";
+import {
+  estimatePitchLoad,
+  type PitchLoadInput,
+} from "@/lib/pitch-load";
 import { DRILL_PURPOSES, saveBlockTemplate } from "@/data/presets";
 import { LIBRARY_CATEGORIES } from "@/data/library-categories";
 import {
@@ -48,6 +53,22 @@ function BoardPage() {
   const [tags, setTags] = useState("");
   const [description, setDescription] = useState("");
   const [drawingJson, setDrawingJson] = useState<string>("");
+  const [boardRevision, setBoardRevision] = useState(0);
+  const boardSvgRef = useRef<SVGSVGElement | null>(null);
+  const [pitchInput, setPitchInput] = useState<PitchLoadInput>({
+    lengthM: 44,
+    widthM: 32,
+    teamA: 5,
+    teamB: 5,
+    floaters: 0,
+    gkA: 1,
+    gkB: 1,
+    sets: 4,
+    minutesPerSet: 4,
+    orientation: "scoring",
+    goalMode: "standard",
+  });
+  const pitchEstimate = useMemo(() => estimatePitchLoad(pitchInput), [pitchInput]);
 
   /* where it goes */
   const [sessionId, setSessionId] = useState<string>(sessions[0]?.id ?? "");
@@ -72,6 +93,14 @@ function BoardPage() {
     durationMin: minutes || 15,
     rpe: 0,
     notes: description,
+    pitchLoad: {
+      lengthM: pitchInput.lengthM,
+      widthM: pitchInput.widthM,
+      areaPerPlayer: Math.round(pitchEstimate.areaPerPlayer),
+      estHsrM: pitchEstimate.hsrM,
+      estSprintM: pitchEstimate.sprintM,
+      estDistanceM: pitchEstimate.totalDistanceM,
+    },
     ...(drawingJson ? { drawing: drawingJson } : {}),
     ...(tags.trim()
       ? { tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }
@@ -121,6 +150,29 @@ function BoardPage() {
       title="Tactics Board"
       subtitle="Draw the drill, describe it, then save it to your library or drop it into a training"
     >
+      <div className="mb-4">
+        <PitchPresetDesigner
+          value={pitchInput}
+          title={name || "Tactics Board Drill"}
+          description={description}
+          boardSvgRef={boardSvgRef}
+          onChange={(next, _est, nextDrawing) => {
+            setPitchInput(next);
+            setMinutes(next.sets * next.minutesPerSet);
+            setDrawingJson(JSON.stringify(nextDrawing));
+            setBoardRevision((r) => r + 1);
+          }}
+          onApplyPreset={({ preset }) => {
+            if (!preset) return;
+            setName(preset.name);
+            setPurpose(preset.purpose);
+            setTags(preset.tags.join(", "));
+            setDescription(preset.description);
+            setMinutes(preset.sets * preset.minutesPerSet);
+          }}
+        />
+      </div>
+
       <section className="panel mb-4 p-4">
         <SectionTitle
           title="1 · The drill"
@@ -179,11 +231,16 @@ function BoardPage() {
       </section>
 
       <TacticsBoard
-        key={`${sessionId}-${itemIndex}`}
+        key={`${sessionId}-${itemIndex}-${boardRevision}`}
         drawing={drawing}
         onSave={captureDrawing}
         onAutoSave={(d) => setDrawingJson(JSON.stringify(d))}
         saveLabel="Use this drawing"
+        pitchSize={{ lengthM: pitchInput.lengthM, widthM: pitchInput.widthM }}
+        onPitchSizeChange={({ lengthM, widthM }) => {
+          setPitchInput((prev) => ({ ...prev, lengthM, widthM }));
+        }}
+        svgRefOut={boardSvgRef}
       />
 
       <section className="panel mt-4 p-4">

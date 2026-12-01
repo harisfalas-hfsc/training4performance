@@ -157,6 +157,15 @@ export interface SessionPlanItem {
   strength?: StrengthSet;
   /** Serialized tactics-board drawing for this drill. */
   drawing?: string;
+  /** Pre-session pitch dimensions & estimated running load (Dello Iacono model). */
+  pitchLoad?: {
+    lengthM: number;
+    widthM: number;
+    areaPerPlayer: number;
+    estHsrM: number | null;
+    estSprintM: number | null;
+    estDistanceM: number;
+  };
 }
 
 export interface Session {

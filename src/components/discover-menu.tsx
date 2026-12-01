@@ -11,6 +11,8 @@ export const publicLinks = [
   { to: "/", label: "Home" },
   { to: "/about", label: "About" },
   { to: "/how-it-works", label: "How it works" },
+  { to: "/tools/pitch-calculator", label: "Free Pitch Load Calculator" },
+  { to: "/tools/sprint-profiler", label: "Free Sprint Profiler" },
   { to: "/pricing", label: "Pricing" },
   { to: "/faq", label: "FAQ" },
   { to: "/manual", label: "Platform manual" },

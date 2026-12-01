@@ -49,6 +49,8 @@ import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/t
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
 import { Route as AuthenticatedTrainingsRouteImport } from './routes/_authenticated/trainings'
 import { Route as AuthenticatedWellnessRouteImport } from './routes/_authenticated/wellness'
+import { Route as ToolsPitchCalculatorRouteImport } from './routes/tools.pitch-calculator'
+import { Route as ToolsSprintProfilerRouteImport } from './routes/tools.sprint-profiler'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
@@ -256,6 +258,16 @@ const AuthenticatedWellnessRoute = AuthenticatedWellnessRouteImport.update({
   path: '/wellness',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ToolsPitchCalculatorRoute = ToolsPitchCalculatorRouteImport.update({
+  id: '/tools/pitch-calculator',
+  path: '/tools/pitch-calculator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSprintProfilerRoute = ToolsSprintProfilerRouteImport.update({
+  id: '/tools/sprint-profiler',
+  path: '/tools/sprint-profiler',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -319,6 +331,8 @@ export interface FileRoutesByFullPath {
   '/training': typeof AuthenticatedTrainingRoute
   '/trainings': typeof AuthenticatedTrainingsRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/tools/pitch-calculator': typeof ToolsPitchCalculatorRoute
+  '/tools/sprint-profiler': typeof ToolsSprintProfilerRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/players/$id': typeof AuthenticatedPlayersIdRoute
@@ -364,6 +378,8 @@ export interface FileRoutesByTo {
   '/training': typeof AuthenticatedTrainingRoute
   '/trainings': typeof AuthenticatedTrainingsRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/tools/pitch-calculator': typeof ToolsPitchCalculatorRoute
+  '/tools/sprint-profiler': typeof ToolsSprintProfilerRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/players/$id': typeof AuthenticatedPlayersIdRoute
@@ -411,6 +427,8 @@ export interface FileRoutesById {
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
   '/_authenticated/trainings': typeof AuthenticatedTrainingsRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRoute
+  '/tools/pitch-calculator': typeof ToolsPitchCalculatorRoute
+  '/tools/sprint-profiler': typeof ToolsSprintProfilerRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRoute
@@ -458,6 +476,8 @@ export interface FileRouteTypes {
     | '/training'
     | '/trainings'
     | '/wellness'
+    | '/tools/pitch-calculator'
+    | '/tools/sprint-profiler'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/players/$id'
@@ -503,6 +523,8 @@ export interface FileRouteTypes {
     | '/training'
     | '/trainings'
     | '/wellness'
+    | '/tools/pitch-calculator'
+    | '/tools/sprint-profiler'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/players/$id'
@@ -549,6 +571,8 @@ export interface FileRouteTypes {
     | '/_authenticated/training'
     | '/_authenticated/trainings'
     | '/_authenticated/wellness'
+    | '/tools/pitch-calculator'
+    | '/tools/sprint-profiler'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/players/$id'
@@ -577,6 +601,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ToolsPitchCalculatorRoute: typeof ToolsPitchCalculatorRoute
+  ToolsSprintProfilerRoute: typeof ToolsSprintProfilerRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -864,6 +890,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWellnessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/tools/pitch-calculator': {
+      id: '/tools/pitch-calculator'
+      path: '/tools/pitch-calculator'
+      fullPath: '/tools/pitch-calculator'
+      preLoaderRoute: typeof ToolsPitchCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/sprint-profiler': {
+      id: '/tools/sprint-profiler'
+      path: '/tools/sprint-profiler'
+      fullPath: '/tools/sprint-profiler'
+      preLoaderRoute: typeof ToolsSprintProfilerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -967,6 +1007,8 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ToolsPitchCalculatorRoute: ToolsPitchCalculatorRoute,
+  ToolsSprintProfilerRoute: ToolsSprintProfilerRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
