@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -21,6 +21,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -44,6 +45,7 @@ export type Database = {
           user_id: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -67,16 +69,17 @@ export type Database = {
           content: string | null
           created_at: string
           id: string
-          parts: Json
+          parts: NonNullable<Json>
           role: string
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
           id?: string
-          parts?: Json
+          parts?: NonNullable<Json>
           role: string
           thread_id: string
           user_id: string
@@ -85,7 +88,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           id?: string
-          parts?: Json
+          parts?: NonNullable<Json>
           role?: string
           thread_id?: string
           user_id?: string
@@ -108,6 +111,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -134,6 +138,7 @@ export type Database = {
           thread_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cost_eur?: number | null
           created_at?: string
@@ -169,20 +174,21 @@ export type Database = {
           created_by: string | null
           description: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           name: string
           notes: string | null
           published: boolean
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
           created_by?: string | null
           description?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           name: string
           notes?: string | null
           published?: boolean
@@ -195,7 +201,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           name?: string
           notes?: string | null
           published?: boolean
@@ -214,6 +220,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -247,9 +254,10 @@ export type Database = {
           password_salt: string | null
           player_id: string
           player_name: string
-          reports: Json
+          reports: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           coach_id: string
@@ -262,7 +270,7 @@ export type Database = {
           password_salt?: string | null
           player_id: string
           player_name: string
-          reports?: Json
+          reports?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -277,7 +285,7 @@ export type Database = {
           password_salt?: string | null
           player_id?: string
           player_name?: string
-          reports?: Json
+          reports?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -301,6 +309,7 @@ export type Database = {
           stress: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coach_id: string
           created_at?: string
@@ -348,6 +357,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           club_name?: string | null
           created_at?: string
@@ -375,6 +385,7 @@ export type Database = {
           subscription_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -420,6 +431,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           cancel_at_period_end?: boolean
@@ -469,6 +481,7 @@ export type Database = {
           updated_at: string
           uses: number
         }
+        ComputedFields: never
         Insert: {
           answer: string
           created_at?: string
@@ -500,6 +513,7 @@ export type Database = {
           sender_role: string
           ticket_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -539,6 +553,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -577,6 +592,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           club_name?: string | null
           gps_rows?: number
@@ -608,6 +624,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -625,43 +642,44 @@ export type Database = {
       workspace_data: {
         Row: {
           created_at: string
-          gps_blocks: Json
-          gps_history: Json
-          manual_tests: Json
-          medical_events: Json
-          players: Json
-          rpe_entries: Json
-          sessions: Json
-          team: Json
-          test_records: Json
+          gps_blocks: NonNullable<Json>
+          gps_history: NonNullable<Json>
+          manual_tests: NonNullable<Json>
+          medical_events: NonNullable<Json>
+          players: NonNullable<Json>
+          rpe_entries: NonNullable<Json>
+          sessions: NonNullable<Json>
+          team: NonNullable<Json>
+          test_records: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          gps_blocks?: Json
-          gps_history?: Json
-          manual_tests?: Json
-          medical_events?: Json
-          players?: Json
-          rpe_entries?: Json
-          sessions?: Json
-          team?: Json
-          test_records?: Json
+          gps_blocks?: NonNullable<Json>
+          gps_history?: NonNullable<Json>
+          manual_tests?: NonNullable<Json>
+          medical_events?: NonNullable<Json>
+          players?: NonNullable<Json>
+          rpe_entries?: NonNullable<Json>
+          sessions?: NonNullable<Json>
+          team?: NonNullable<Json>
+          test_records?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
-          gps_blocks?: Json
-          gps_history?: Json
-          manual_tests?: Json
-          medical_events?: Json
-          players?: Json
-          rpe_entries?: Json
-          sessions?: Json
-          team?: Json
-          test_records?: Json
+          gps_blocks?: NonNullable<Json>
+          gps_history?: NonNullable<Json>
+          manual_tests?: NonNullable<Json>
+          medical_events?: NonNullable<Json>
+          players?: NonNullable<Json>
+          rpe_entries?: NonNullable<Json>
+          sessions?: NonNullable<Json>
+          team?: NonNullable<Json>
+          test_records?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
