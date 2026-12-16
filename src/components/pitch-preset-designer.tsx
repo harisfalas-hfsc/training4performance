@@ -9,6 +9,7 @@ import {
   estimatePitchLoad,
   metersToPitchBox,
   pitchBoxToMeters,
+  pitchInputFromPreset,
   type DrillCategoryId,
   type DrillPreset,
   type GoalMode,
@@ -76,23 +77,20 @@ export function PitchPresetDesigner({
 
   const selectPreset = (preset: DrillPreset) => {
     setActivePresetId(preset.id);
-    const next: PitchLoadInput = {
-      lengthM: preset.lengthM,
-      widthM: preset.widthM,
-      teamA: preset.teamA,
-      teamB: preset.teamB,
-      floaters: preset.floaters,
-      gkA: preset.gkA,
-      gkB: preset.gkB,
-      sets: preset.sets,
-      minutesPerSet: preset.minutesPerSet,
-      orientation: preset.orientation,
-      goalMode: preset.goalMode,
-    };
+    const next = pitchInputFromPreset(preset);
     const est = estimatePitchLoad(next);
     const drawing = buildPresetDrawing(next, preset.category);
     onChange(next, est, drawing);
     onApplyPreset?.({ preset, input: next, estimate: est, drawing });
+  };
+
+  const resetActivePreset = () => {
+    const activePreset = DRILL_PRESETS.find((preset) => preset.id === activePresetId);
+    if (activePreset) {
+      selectPreset(activePreset);
+      return;
+    }
+    emit(value);
   };
 
   const setGoalMode = (goalMode: GoalMode) => {
@@ -204,8 +202,8 @@ export function PitchPresetDesigner({
         ))}
         <button
           type="button"
-          onClick={() => emit(value)}
-          title="Reload players & cones onto pitch"
+          onClick={resetActivePreset}
+          title="Restore the selected preset's original players, equipment, pitch size and details"
           className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[0.7rem] text-muted-foreground hover:border-primary hover:text-primary"
         >
           <RefreshCw className="size-3" /> {isSidebar ? "Reset" : "Reset layout"}

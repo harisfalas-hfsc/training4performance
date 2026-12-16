@@ -190,8 +190,7 @@ function BoardPage() {
             </p>
           ) : null}
 
-          {activeTab === "presets" ? (
-            <div>
+          <div hidden={activeTab !== "presets"}>
               <PitchPresetDesigner
                 layout="sidebar"
                 value={pitchInput}
@@ -226,8 +225,7 @@ function BoardPage() {
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="space-y-4 p-3">
+            <div className="space-y-4 p-3" hidden={activeTab !== "details"}>
               <div className="space-y-2.5">
                 <p className="eyebrow text-primary">1 · The drill</p>
                 <label className="block">
@@ -377,7 +375,6 @@ function BoardPage() {
                 </button>
               </div>
             </div>
-          )}
         </aside>
 
         <div className="min-w-0 md:sticky md:top-3">

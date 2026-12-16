@@ -228,6 +228,22 @@ export interface DrillPreset {
   goalMode: GoalMode;
 }
 
+export function pitchInputFromPreset(preset: DrillPreset): PitchLoadInput {
+  return {
+    lengthM: preset.lengthM,
+    widthM: preset.widthM,
+    teamA: preset.teamA,
+    teamB: preset.teamB,
+    floaters: preset.floaters,
+    gkA: preset.gkA,
+    gkB: preset.gkB,
+    sets: preset.sets,
+    minutesPerSet: preset.minutesPerSet,
+    orientation: preset.orientation,
+    goalMode: preset.goalMode,
+  };
+}
+
 export const DRILL_CATEGORIES: { id: DrillCategoryId; label: string; short: string }[] = [
   { id: "match", label: "11v11 Match", short: "11v11" },
   { id: "rondo", label: "Rondo", short: "Rondo" },

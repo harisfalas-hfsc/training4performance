@@ -5,6 +5,7 @@ import {
   estimatePitchLoad,
   metersToPitchBox,
   pitchBoxToMeters,
+  pitchInputFromPreset,
 } from "./pitch-load";
 import { nextPlayerNumber } from "./board-numbering";
 import { EXAMPLE_SPRINT_INPUT, calculateSprintProfile } from "./sprint-fv";
@@ -68,6 +69,36 @@ describe("pitch-load estimation (Dello Iacono 2023)", () => {
       expect(drawing.tokens.length).toBeGreaterThan(0);
       expect(drawing.shapes.some((s) => s.id === "playing-area-zone")).toBe(true);
     }
+  });
+});
+
+describe("preset reset", () => {
+  it("restores the selected 7v7 preset after its players, pitch and goals were edited", () => {
+    const preset = DRILL_PRESETS.find((p) => p.id === "ssg-7v7")!;
+    const edited = {
+      ...pitchInputFromPreset(preset),
+      teamA: 3,
+      teamB: 2,
+      lengthM: 50,
+      widthM: 30,
+      goalMode: "none" as const,
+    };
+    expect(edited).not.toEqual(pitchInputFromPreset(preset));
+
+    const restored = pitchInputFromPreset(preset);
+    expect(restored).toMatchObject({
+      teamA: 7,
+      teamB: 7,
+      lengthM: 60,
+      widthM: 44,
+      gkA: 1,
+      gkB: 1,
+      goalMode: "standard",
+    });
+    const drawing = buildPresetDrawing(restored, preset.category);
+    expect(drawing.tokens.filter((t) => t.kind === "player")).toHaveLength(14);
+    expect(drawing.tokens.filter((t) => t.kind === "keeper")).toHaveLength(2);
+    expect(drawing.tokens.filter((t) => t.kind === "goal")).toHaveLength(2);
   });
 });
 
