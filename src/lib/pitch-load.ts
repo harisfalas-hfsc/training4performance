@@ -6,7 +6,7 @@ import type { BoardDrawing, BoardToken } from "@/components/tactics-board";
 
 export type GameOrientation = "possession" | "scoring";
 export type GoalMode = "none" | "standard" | "minigoals" | "endzones";
-export type DrillCategoryId = "rondo" | "possession" | "ssg" | "position" | "passing";
+export type DrillCategoryId = "match" | "rondo" | "possession" | "ssg" | "position" | "passing";
 
 export interface PitchLoadInput {
   lengthM: number;
@@ -229,6 +229,7 @@ export interface DrillPreset {
 }
 
 export const DRILL_CATEGORIES: { id: DrillCategoryId; label: string; short: string }[] = [
+  { id: "match", label: "11v11 Match", short: "11v11" },
   { id: "rondo", label: "Rondo", short: "Rondo" },
   { id: "possession", label: "Possession Game", short: "Possession" },
   { id: "ssg", label: "Small-Sided Game", short: "SSG" },
@@ -237,6 +238,17 @@ export const DRILL_CATEGORIES: { id: DrillCategoryId; label: string; short: stri
 ];
 
 export const DRILL_PRESETS: DrillPreset[] = [
+  // 11v11 MATCH
+  {
+    id: "match-11v11",
+    category: "match",
+    label: "11v11 (4-3-3)",
+    name: "11v11 Match — Full Pitch",
+    purpose: "Technical / tactical",
+    tags: ["11v11", "Match", "Full pitch"],
+    description: "Normal 11v11 game on the full 105×68m pitch, both teams set out in a 4-3-3 with goalkeepers and full goals.",
+    lengthM: 105, widthM: 68, teamA: 10, teamB: 10, floaters: 0, gkA: 1, gkB: 1, sets: 2, minutesPerSet: 45, orientation: "scoring", goalMode: "standard",
+  },
   // RONDO
   {
     id: "rondo-4v2",
@@ -533,17 +545,47 @@ export function buildPresetDrawing(input: PitchLoadInput, category?: DrillCatego
   }
 
   // Goalkeepers
+  const isFullMatch = category === "match" && input.teamA === 10 && input.teamB === 10;
+  const gkLabel = isFullMatch ? "1" : "GK";
   if (input.orientation === "scoring") {
     if (input.gkA >= 1) {
-      tokens.push({ id: id("gk"), kind: "keeper", x: box.x + 28, y: midY, color: "#22c55e", label: "GK" });
+      tokens.push({ id: id("gk"), kind: "keeper", x: box.x + 28, y: midY, color: "#22c55e", label: gkLabel });
     }
     if (input.gkB >= 1) {
-      tokens.push({ id: id("gk"), kind: "keeper", x: box.x + box.w - 28, y: midY, color: "#22c55e", label: "GK" });
+      tokens.push({ id: id("gk"), kind: "keeper", x: box.x + box.w - 28, y: midY, color: "#22c55e", label: gkLabel });
     }
   }
 
   // Players layout
-  if (category === "rondo" && input.teamB > 0) {
+  if (isFullMatch) {
+    // Normal 11v11 game: both teams in a 4-3-3 with traditional shirt numbers.
+    // Each entry is [shirt number, depth from own goal, position across the pitch
+    // from the team's own left (0) to its own right (1)].
+    const FORMATION: [number, number, number][] = [
+      [3, 0.16, 0.14], [5, 0.14, 0.38], [4, 0.14, 0.62], [2, 0.16, 0.86],
+      [10, 0.3, 0.26], [6, 0.27, 0.5], [8, 0.3, 0.74],
+      [11, 0.43, 0.18], [9, 0.45, 0.5], [7, 0.43, 0.82],
+    ];
+    FORMATION.forEach(([num, depth, across]) => {
+      // Team A defends the left goal and attacks right, so its own left is the top of the screen.
+      tokens.push({
+        id: id("a"),
+        kind: "player",
+        x: Math.round(box.x + box.w * depth),
+        y: Math.round(box.y + box.h * across),
+        color: "#3b82f6",
+        label: String(num),
+      });
+      tokens.push({
+        id: id("b"),
+        kind: "player",
+        x: Math.round(box.x + box.w * (1 - depth)),
+        y: Math.round(box.y + box.h * (1 - across)),
+        color: "#ef4444",
+        label: String(num),
+      });
+    });
+  } else if (category === "rondo" && input.teamB > 0) {
     // Place Team A around the perimeter and Team B inside the center
     const cx = box.x + box.w / 2;
     const cy = box.y + box.h / 2;

@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { nextPlayerNumber } from "@/lib/board-numbering";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -629,11 +630,17 @@ export function TacticsBoard({
   const [pending, setPending] = useState<{ kind: TokenKind; color: string } | null>(null);
   const [drawColor, setDrawColor] = useState(DRAW_COLORS[0]!);
   const [teamColor, setTeamColor] = useState<string>(TEAM_COLORS[0]!.value);
-  const [nextNumber, setNextNumber] = useState(1);
   const [ownFullscreen, setOwnFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zoneSelected, setZoneSelected] = useState(false);
+  const [selectedShapeId, setSelectedShapeId] = useState<string | null>(null);
+  const shapeDrag = useRef<{
+    id: string;
+    mode: "move" | "start" | "end";
+    startPt: { x: number; y: number };
+    startPoints: { x: number; y: number }[];
+  } | null>(null);
   const dragId = useRef<string | null>(null);
   const rotateId = useRef<string | null>(null);
   const boxHandle = useRef<"se" | "e" | "s" | "move" | "rotate" | null>(null);
@@ -751,6 +758,7 @@ export function TacticsBoard({
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     setSelectedId(null);
+    setSelectedShapeId(null);
     setZoneSelected(true);
     push();
     const startBox = resolvePitchBox(shapes, pitchSize);
@@ -825,11 +833,48 @@ export function TacticsBoard({
         color,
         x,
         y,
-        label: isPlayer ? String(nextNumber) : undefined,
+        // continue from the numbers this team already has on the pitch
+        label: isPlayer ? String(nextPlayerNumber(prev, color)) : undefined,
       },
     ]);
     setSelectedId(newId);
-    if (isPlayer) setNextNumber((n) => (n >= 30 ? 1 : n + 1));
+    setSelectedShapeId(null);
+  };
+
+  const selectedShape = selectedShapeId
+    ? shapes.find((shape) => shape.id === selectedShapeId && shape.id !== "playing-area-zone") ?? null
+    : null;
+
+  const onShapeDown = (e: React.PointerEvent, id: string, mode: "move" | "start" | "end" = "move") => {
+    if (tool === "erase") {
+      e.stopPropagation();
+      push();
+      setShapes((prev) => prev.filter((s) => s.id !== id));
+      setSelectedShapeId((cur) => (cur === id ? null : cur));
+      return;
+    }
+    // while a drawing tool or a palette item is active, the tap belongs to the pitch
+    if (tool !== "select" || pending) return;
+    const shape = shapes.find((s) => s.id === id);
+    if (!shape) return;
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    setSelectedId(null);
+    setZoneSelected(false);
+    setSelectedShapeId(id);
+    push();
+    shapeDrag.current = { id, mode, startPt: toPoint(e), startPoints: shape.points.map((pt) => ({ ...pt })) };
+  };
+
+  const deleteShape = (id: string) => {
+    push();
+    setShapes((prev) => prev.filter((s) => s.id !== id));
+    setSelectedShapeId((cur) => (cur === id ? null : cur));
+  };
+
+  const setShapeColor = (id: string, color: string) => {
+    push();
+    setShapes((prev) => prev.map((s) => (s.id === id ? { ...s, color } : s)));
   };
 
   const rotateToken = useCallback(
@@ -877,10 +922,12 @@ export function TacticsBoard({
     }
     if (tool === "select" || tool === "erase") {
       setSelectedId(null);
+      setSelectedShapeId(null);
       setZoneSelected(false);
       return;
     }
 
+    setSelectedShapeId(null);
     push();
     (e.target as Element).setPointerCapture?.(e.pointerId);
     drawing.current = { id: uid(), tool, color: drawColor, points: [p, p] };
@@ -1007,6 +1054,24 @@ export function TacticsBoard({
       );
       return;
     }
+    if (shapeDrag.current) {
+      const p = toPoint(e);
+      const drag = shapeDrag.current;
+      const dx = p.x - drag.startPt.x;
+      const dy = p.y - drag.startPt.y;
+      setShapes((prev) =>
+        prev.map((s) => {
+          if (s.id !== drag.id) return s;
+          if (drag.mode === "move") {
+            return { ...s, points: drag.startPoints.map((pt) => ({ x: pt.x + dx, y: pt.y + dy })) };
+          }
+          const points = drag.startPoints.map((pt) => ({ ...pt }));
+          points[drag.mode === "start" ? 0 : points.length - 1] = p;
+          return { ...s, points };
+        }),
+      );
+      return;
+    }
     if (dragId.current) {
       const p = toPoint(e);
       setTokens((prev) => prev.map((t) => (t.id === dragId.current ? { ...t, x: p.x, y: p.y } : t)));
@@ -1030,6 +1095,7 @@ export function TacticsBoard({
       force((n) => n + 1);
     }
     dragId.current = null;
+    shapeDrag.current = null;
     rotateId.current = null;
     boxHandle.current = null;
     boxDragRef.current = null;
@@ -1039,6 +1105,7 @@ export function TacticsBoard({
   const onTokenDown = (e: React.PointerEvent, id: string) => {
     e.stopPropagation();
     setZoneSelected(false);
+    setSelectedShapeId(null);
     if (tool === "erase") {
       push();
       setTokens((prev) => prev.filter((t) => t.id !== id));
@@ -1059,11 +1126,28 @@ export function TacticsBoard({
     setShapes((prev) => prev.filter((s) => s.id !== id));
   };
 
+  /* Delete / Backspace removes whatever is selected */
+  useEffect(() => {
+    if (!selectedId && !selectedShapeId && !zoneSelected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      e.preventDefault();
+      if (selectedShapeId) deleteShape(selectedShapeId);
+      else if (selectedId) deleteToken(selectedId);
+      else if (zoneSelected) deleteZone();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const clearAll = () => {
     push();
     setTokens([]);
     setShapes([]);
     setSelectedId(null);
+    setSelectedShapeId(null);
     setZoneSelected(false);
   };
 
@@ -1278,6 +1362,38 @@ export function TacticsBoard({
               <Trash2 className="size-3" /> Delete area
             </button>
           </div>
+        ) : selectedShape ? (
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="shape-controls">
+            <span className="font-semibold text-foreground">
+              {TOOLS.find((t) => t.id === selectedShape.tool)?.label ?? "Drawing"}
+            </span>
+            <span className="ml-1 flex items-center gap-1" aria-label="Drawing colour">
+              {DRAW_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  title={`Drawing colour ${color}`}
+                  aria-label={`Drawing colour ${color}`}
+                  aria-pressed={selectedShape.color === color}
+                  onClick={() => setShapeColor(selectedShape.id, color)}
+                  style={{ background: color }}
+                  className={cn(
+                    "size-5 rounded-full border-2",
+                    selectedShape.color === color ? "border-primary" : "border-border",
+                  )}
+                />
+              ))}
+            </span>
+            <button
+              type="button"
+              onClick={() => deleteShape(selectedShape.id)}
+              className="inline-flex items-center gap-1 rounded border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive hover:bg-destructive/20"
+              title="Remove selected drawing"
+            >
+              <Trash2 className="size-3" /> Delete drawing
+            </button>
+            <span>Drag it to move · drag the yellow dots to reshape</span>
+          </div>
         ) : selectedToken ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground">
@@ -1326,7 +1442,7 @@ export function TacticsBoard({
             {pending
               ? `Tap the pitch to place: ${TOKEN_LABELS[pending.kind]}`
               : tool === "select"
-                ? "Tap the drill area for colour, move, resize, rotate and delete controls; tap outside to finish"
+                ? "Tap any player, item, line or drawing to move, edit or delete it; tap outside to finish"
                 : tool === "erase"
                   ? "Tap an item or a drawing to remove it"
                   : "Drawing mode: drag on the pitch. Tap the active tool again to release it and scroll."}
@@ -1394,7 +1510,7 @@ export function TacticsBoard({
               })}
             </div>
             <p className="mt-2 text-[0.65rem] leading-snug text-muted-foreground">
-              Select an item, then tap the pitch. Numbers increase automatically. Anything already on the pitch can be dragged at any time — no need to switch tool.
+              Select an item, then tap the pitch. Numbers continue from the players of that colour already on the pitch. Anything already on the pitch can be dragged at any time — no need to switch tool.
             </p>
           </div>
         )}
@@ -1447,20 +1563,55 @@ export function TacticsBoard({
 
 
 
-            {liveShapes.map((s) => (
-              <path
-                key={s.id}
-                d={s.tool === "zone" || s.tool === "circle" ? "" : shapePath(s)}
-                fill="none"
-                stroke={s.color}
-                strokeWidth={5}
-                strokeLinecap="round"
-                strokeDasharray={s.tool === "dashed" ? "16 12" : undefined}
-                markerEnd={ARROW_TOOLS.includes(s.tool) ? "url(#t4p-arrow)" : undefined}
-                onPointerDown={(e) => eraseShape(e, s.id)}
-                style={{ cursor: tool === "erase" ? "pointer" : "default" }}
-              />
-            ))}
+            {liveShapes
+              .filter((s) => s.tool !== "zone" && s.tool !== "circle")
+              .map((s) => {
+                const d = shapePath(s);
+                const isSelected = s.id === selectedShapeId && tool === "select";
+                const canPick = (tool === "select" && !pending) || tool === "erase";
+                return (
+                  <g key={s.id} data-board-shape={s.tool} data-selected={String(isSelected)}>
+                    {isSelected ? (
+                      <path
+                        data-export-ignore="true"
+                        d={d}
+                        fill="none"
+                        stroke="#facc15"
+                        strokeOpacity={0.55}
+                        strokeWidth={13}
+                        strokeLinecap="round"
+                        pointerEvents="none"
+                      />
+                    ) : null}
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={s.color}
+                      strokeWidth={5}
+                      strokeLinecap="round"
+                      strokeDasharray={s.tool === "dashed" ? "16 12" : undefined}
+                      markerEnd={ARROW_TOOLS.includes(s.tool) ? "url(#t4p-arrow)" : undefined}
+                      pointerEvents="none"
+                    />
+                    {/* wide invisible stroke so a thin line is easy to tap */}
+                    <path
+                      data-export-ignore="true"
+                      data-shape-hit={s.id}
+                      d={d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={22}
+                      strokeLinecap="round"
+                      pointerEvents={canPick ? "stroke" : "none"}
+                      onPointerDown={(e) => onShapeDown(e, s.id)}
+                      style={{
+                        cursor: tool === "erase" ? "pointer" : "move",
+                        touchAction: canPick ? "none" : undefined,
+                      }}
+                    />
+                  </g>
+                );
+              })}
             {liveShapes
               .filter((s) => s.tool === "zone" || s.tool === "circle")
               .map((s) => {
@@ -1468,6 +1619,8 @@ export function TacticsBoard({
                 const b = s.points[s.points.length - 1]!;
                 const isPlayingArea = s.id === "playing-area-zone";
                 const isSelected = isPlayingArea && zoneSelected;
+                const isPicked = !isPlayingArea && s.id === selectedShapeId && tool === "select";
+                const canPick = !isPlayingArea && ((tool === "select" && !pending) || tool === "erase");
                 const rotation = isPlayingArea ? s.rotation ?? 0 : 0;
                 const cx = (a.x + b.x) / 2;
                 const cy = (a.y + b.y) / 2;
@@ -1489,11 +1642,20 @@ export function TacticsBoard({
                     transform={rotation ? `rotate(${rotation} ${cx} ${cy})` : undefined}
                     fill={isPlayingArea && !isSelected ? "transparent" : lineColor}
                     fillOpacity={isPlayingArea ? (isSelected ? 0.08 : 0) : 0.14}
-                    stroke={lineColor}
-                    strokeWidth={4}
+                    stroke={isPicked ? "#facc15" : lineColor}
+                    strokeWidth={isPicked ? 6 : 4}
                     strokeDasharray={isPlayingArea && !isSelected ? undefined : "14 10"}
-                    style={canMoveZone ? { cursor: "move", touchAction: "none" } : undefined}
-                    onPointerDown={(e) => (canMoveZone ? startBoxMove(e) : eraseShape(e, s.id))}
+                    data-board-shape={isPlayingArea ? undefined : "zone"}
+                    data-shape-hit={isPlayingArea ? undefined : s.id}
+                    pointerEvents={isPlayingArea || canPick ? undefined : "none"}
+                    style={canMoveZone || canPick ? { cursor: "move", touchAction: "none" } : undefined}
+                    onPointerDown={(e) =>
+                      isPlayingArea
+                        ? canMoveZone
+                          ? startBoxMove(e)
+                          : eraseShape(e, s.id)
+                        : onShapeDown(e, s.id)
+                    }
                   />
                 ) : (
                   <ellipse
@@ -1504,9 +1666,13 @@ export function TacticsBoard({
                     ry={Math.abs(b.y - a.y) / 2}
                     fill={s.color}
                     fillOpacity={0.12}
-                    stroke={s.color}
-                    strokeWidth={4}
-                    onPointerDown={(e) => eraseShape(e, s.id)}
+                    stroke={isPicked ? "#facc15" : s.color}
+                    strokeWidth={isPicked ? 6 : 4}
+                    data-board-shape="circle"
+                    data-shape-hit={s.id}
+                    pointerEvents={canPick ? undefined : "none"}
+                    style={canPick ? { cursor: "move", touchAction: "none" } : undefined}
+                    onPointerDown={(e) => onShapeDown(e, s.id)}
                   />
                 );
               })}
@@ -1579,6 +1745,30 @@ export function TacticsBoard({
                 </g>
               );
             })}
+
+            {selectedShape && tool === "select" && selectedShape.tool !== "pen" && selectedShape.tool !== "penArrow"
+              ? (["start", "end"] as const).map((end) => {
+                  const pt =
+                    end === "start"
+                      ? selectedShape.points[0]!
+                      : selectedShape.points[selectedShape.points.length - 1]!;
+                  return (
+                    <circle
+                      key={end}
+                      data-export-ignore="true"
+                      data-shape-handle={end}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={10}
+                      fill="#facc15"
+                      stroke="#0b1a14"
+                      strokeWidth={2.2}
+                      style={{ cursor: "crosshair", touchAction: "none" }}
+                      onPointerDown={(e) => onShapeDown(e, selectedShape.id, end)}
+                    />
+                  );
+                })
+              : null}
 
             {pitchSize &&
             onPitchSizeChange &&
