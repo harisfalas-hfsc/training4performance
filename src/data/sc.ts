@@ -605,11 +605,15 @@ export function rtpRunning(player: Player): RtpRunning {
 /* Morning briefing                                                    */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Alerts that put a restriction on the head coach's sheet. Kept deliberately
+ * short so the sheet stays credible: a single poor night or a mild weekly rise
+ * stays in Wellness & alerts for the fitness coach and does not restrict a player.
+ */
 const FLAG_OF_RULE: Partial<Record<RuleId, BriefFlagKind>> = {
   acwrHigh: "workload",
   loadJump: "workload",
   wellness: "wellness",
-  sleep: "sleep",
   soreness: "soreness",
   fatigue: "fatigue",
   cmjDrop: "jump",
@@ -635,6 +639,8 @@ export function briefingRows(): BriefRow[] {
         if (a.player.id !== player.id) continue;
         const kind = FLAG_OF_RULE[a.ruleId];
         if (!kind || flags.some((f) => f.kind === kind)) continue;
+        // A weekly rise only restricts a player once it is flagged as critical.
+        if (a.ruleId === "loadJump" && a.severity !== "critical") continue;
         flags.push({ kind, detail: a.ruleId === "acwrHigh" ? `ACWR ${a.value}` : a.value });
       }
       const tight = SCREEN_TESTS.map((t) => ({ t, v: screenValue(player.id, t.id) })).filter(

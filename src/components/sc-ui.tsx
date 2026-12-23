@@ -58,7 +58,11 @@ export const statusLabel = (s: BriefStatus) => STATUS_META[s].label;
 export function StatusPill({ status, children }: { status: BriefStatus; children?: ReactNode }) {
   const meta = STATUS_META[status];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", meta.pill)}>
+    <span
+      data-testid="status-pill"
+      data-status={status}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold", meta.pill)}
+    >
       <span className={cn("size-2 rounded-full", meta.dot)} aria-hidden />
       {children ?? meta.label}
     </span>

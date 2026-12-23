@@ -15,6 +15,30 @@ export type KnowledgeEntry = {
 
 export const SUPPORT_KNOWLEDGE: KnowledgeEntry[] = [
   {
+    id: "season-plan",
+    keywords: ["periodization", "periodisation", "macrocycle", "mesocycle", "microcycle", "season plan", "week plan", "pre-season", "off-season", "md-3", "md-1", "match day", "blueprint", "training block"],
+    answer:
+      "Open Season plan. In Season & blocks you add the phases of the year (off-season, pre-season, competition, congested fixtures, break, transition) and training blocks with a weekly running budget. In This week you add the match and tap a week plan (1-match week, 2-match week, pre-season build-up or lighter week): every day gets its place in the match week with a running target, and after the GPS upload you see target, designed and done side by side. Put this week on the calendar creates sessions only on empty days.",
+  },
+  {
+    id: "match-demands",
+    keywords: ["match demands", "benchmark", "90 minute", "90-minute", "percent of match", "% of match", "match numbers"],
+    answer:
+      "Open Season plan and choose Match demands. Each player has his 90-minute match numbers, taken from his own matches of 45 minutes or more (scaled to 90, last five). Until he has match GPS, the position average or typical values are used, and you can type your own. Pick any GPS day to see every player in metres and as a percentage of his match.",
+  },
+  {
+    id: "daily-briefing",
+    keywords: ["briefing", "head coach", "handover", "who can train", "availability today", "green amber red", "traffic light", "morning"],
+    answer:
+      "Open Daily briefing. Every player is green (full training), amber (with restrictions) or red (not in team training) with one plain instruction for the head coach, plus today's session rules: pitch size, length of the games, maximum time and the running target. You can change a status, write your own instruction, add a note and print or download the PDF.",
+  },
+  {
+    id: "readiness-rtp",
+    keywords: ["cmj", "jump test", "readiness", "tired legs", "groin", "hamstring", "gym", "return to play", "rtp", "rehab", "injured player", "injury stage"],
+    answer:
+      "Open Daily briefing. In Morning check & gym you type today's jump (CMJ): a drop of more than 8% against the player's own baseline flags tired legs, and the groin and hamstring comfort checks flag at 2 or below. Gym work logged there counts in the player's training load. In Return to play you start an injury and move the player through four pitch stages before clearing him for matches; in stages 1 to 3 he cannot be shown as full training.",
+  },
+  {
     id: "overview",
     keywords: [
       "how this platform works",

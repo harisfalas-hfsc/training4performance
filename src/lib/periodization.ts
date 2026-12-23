@@ -464,7 +464,10 @@ export function compensation(
       level: "over",
       distancePct,
       hsrPct,
-      text: `${day} went above plan: ${over.join(" and ")}. Next session${next}: use smaller pitches, cut the longest game and drop the counter-attack drills so the squad is fresh for the match.`,
+      text:
+        nextTag === "MD"
+          ? `${day} went above plan: ${over.join(" and ")}. The match is next: keep the warm-up short and think about the minutes of the players who ran the most.`
+          : `${day} went above plan: ${over.join(" and ")}. Next session${next}: use smaller pitches, cut the longest game and drop the counter-attack drills so the squad is fresh for the match.`,
     };
   }
   const under = [

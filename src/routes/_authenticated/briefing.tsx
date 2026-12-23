@@ -338,11 +338,12 @@ function BriefLine({ row }: { row: BriefRow }) {
         {row.reasons.length ? <span className="mt-1 block max-w-56 text-xs text-muted-foreground">{row.reasons.join(" · ")}</span> : null}
       </td>
       <td className="px-2 py-2">
+        <p className="mb-1 max-w-md text-sm leading-snug">{row.restriction}</p>
         <TextBox
           ariaLabel={`Instruction for ${fullName(row.player)}`}
           value={row.override?.note ?? ""}
-          placeholder={row.restriction}
-          className="h-8 min-w-56"
+          placeholder="Write your own instruction (optional)"
+          className="h-8 min-w-56 text-xs"
           onSave={(note) =>
             setBriefOverride(row.player.id, {
               ...(row.override?.status ? { status: row.override.status } : {}),

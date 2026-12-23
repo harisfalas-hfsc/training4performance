@@ -97,6 +97,11 @@ describe("planned vs actual", () => {
     expect(over.distancePct).toBe(35);
     expect(over.text).toContain("smaller pitches");
   });
+  it("does not ask for smaller pitches when the next session is the match", () => {
+    const over = compensation("MD-1", target, { distance: 7000, hsr: 700, sprint: 150 }, "MD");
+    expect(over.text).toContain("The match is next");
+    expect(over.text).not.toContain("smaller pitches");
+  });
   it("stays quiet inside the tolerance", () => {
     expect(compensation("MD-3", target, { distance: 6200, hsr: 540, sprint: 100 }, "MD-2").level).toBe("ok");
   });

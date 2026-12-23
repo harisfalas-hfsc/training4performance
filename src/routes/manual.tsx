@@ -427,6 +427,49 @@ const CHAPTERS: Chapter[] = [
       "The desktop app and the browser show the same workspace, because both sync to the same account.",
     ],
   },
+  {
+    id: "season",
+    n: 17,
+    title: "Season plan, week plan and match-day targets",
+    why: "A week only makes sense inside a block, and a block inside a season. Plan from the top down once, and every day already knows what it should look like.",
+    icon: CalendarDays,
+    color: "#ea580c",
+    to: "/season",
+    linkLabel: "Open Season plan",
+    steps: [
+      "Season & blocks: add your phases (off-season, pre-season, competition, congested fixtures, break, transition), then training blocks of a few weeks with a weekly running budget per player.",
+      "This week: add the match, then tap one week plan — 1-match week, 2-match week, pre-season build-up or lighter week. Every day gets its place in the match week (MD-4, MD-3, MD-2, MD-1, match, MD+1).",
+      "Each day shows three lines per player: the target, what you designed in the Training Designer, and what the GPS recorded afterwards.",
+      "When a session lands more than 20% above or below the plan, the week tells you what to change in the next session.",
+      "Put this week on the calendar creates the sessions for the empty days only — a day that already has a session is never touched.",
+      "Match demands: every player\u2019s 90-minute match numbers, taken from his own matches. Pick any GPS day to see each player in metres and as a percentage of his match.",
+    ],
+    tips: [
+      "The match-day label you already choose in the Training Designer is the same one used here — there is only one.",
+      "Day targets are yours to change: set how much of a match each type of day should reach.",
+    ],
+  },
+  {
+    id: "briefing",
+    n: 18,
+    title: "Daily briefing, morning check and return to play",
+    why: "At 09:15 the head coach asks two things: who trains, and who is restricted. This screen answers both in football language.",
+    icon: CheckCircle2,
+    color: "#16a34a",
+    to: "/briefing",
+    linkLabel: "Open Daily briefing",
+    steps: [
+      "Briefing: every player is green (full training), amber (with restrictions) or red (not in team training), with one plain instruction for the head coach. It is built from availability, return to play, this morning\u2019s wellness, workload and the morning check.",
+      "Change a status or write your own instruction, add a note, then print it or download the PDF for the staff meeting.",
+      "The top card gives today\u2019s session rules: pitch size, length of the games, maximum time and the running target per player.",
+      "Morning check & gym: type today\u2019s jump (CMJ). A drop of more than 8% against the player\u2019s own baseline flags tired legs. Add the groin and hamstring comfort checks, and log the gym work of the day so it counts in his load.",
+      "Return to play: start an injury, then move the player through four pitch stages \u2014 gym and straight-line running, football movements, team training without contact, full training \u2014 before clearing him for matches.",
+    ],
+    tips: [
+      "A player in return-to-play stages 1 to 3 can never be shown as full training on the briefing.",
+      "Jump and comfort checks are saved with the player\u2019s fitness tests; the 8% limit can be changed in Wellness & alerts.",
+    ],
+  },
 ];
 
 

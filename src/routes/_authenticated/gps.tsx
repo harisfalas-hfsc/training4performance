@@ -572,7 +572,15 @@ function GpsPage() {
       )}
 
       <section className={`panel mb-4 p-4 ${tab === "reports" ? "" : "hidden"}`}>
-        <SectionTitle title="Saved GPS history" hint="Every completed import stays attached to its player and training date" />
+        <SectionTitle
+          title="Saved GPS history"
+          hint="Every completed import stays attached to its player and training date"
+          right={
+            <Link to="/season" search={{ tab: "match" }} className="text-xs font-semibold text-primary hover:underline">
+              See any day as a percentage of a match
+            </Link>
+          }
+        />
         {gpsHistory.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
