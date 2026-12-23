@@ -19,6 +19,7 @@ import { useDataVersion } from "@/data/performance";
 import { useTestVersion } from "@/data/testing";
 import {
   DEFAULT_ENABLED,
+  ALERT_SETTINGS_KEY,
   DEFAULT_THRESHOLDS,
   RULES,
   type RuleId,
@@ -40,7 +41,7 @@ import { useRole } from "@/lib/roles";
 import { scopedStorageKey } from "@/lib/workspace-scope";
 import { T4P } from "@/components/brand-text";
 
-const SETTINGS_KEY = "t4p.alert-settings.v1";
+const SETTINGS_KEY = ALERT_SETTINGS_KEY;
 
 
 export const Route = createFileRoute("/_authenticated/alerts")({

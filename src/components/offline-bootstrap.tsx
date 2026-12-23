@@ -109,7 +109,7 @@ export function OfflineBootstrap() {
           const { data } = await supabase
             .from("workspace_data")
             .select(
-              "team,players,sessions,gps_history,gps_blocks,rpe_entries,manual_tests,medical_events,test_records",
+              "team,players,sessions,gps_history,gps_blocks,rpe_entries,manual_tests,medical_events,test_records,sc_plan",
             )
             .eq("user_id", userId)
             .maybeSingle();

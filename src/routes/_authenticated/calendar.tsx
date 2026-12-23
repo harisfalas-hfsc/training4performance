@@ -24,6 +24,8 @@ import { exportReport, type ReportPayload } from "@/lib/report-export";
 import { DAY_DESCRIPTIONS, SESSION_TYPES, sessionTypeOf } from "@/data/presets";
 import { Button } from "@/components/ui/button";
 import { TrainingsExplorer } from "@/components/trainings-explorer";
+import { TagChip } from "@/components/sc-ui";
+import { tagForDate } from "@/data/sc";
 
 
 
@@ -268,7 +270,13 @@ function CalendarPage() {
                 }`}
               >
                 <label className="flex items-center justify-between text-[0.68rem] text-muted-foreground">
-                  <span>{Number(date.slice(-2))}</span>
+                  <span className="flex items-center gap-1">
+                    {Number(date.slice(-2))}
+                    {/* Days without a session still show where they sit in the match week. */}
+                    {!sessionCalendar.some((s) => s.date === date) && tagForDate(date) ? (
+                      <TagChip tag={tagForDate(date)} className="px-1 py-0 text-[0.6rem]" />
+                    ) : null}
+                  </span>
                   {sessionCalendar.some((s) => s.date === date) ? (
                     <input
                       type="checkbox"

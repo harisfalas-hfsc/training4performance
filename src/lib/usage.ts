@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
   applyWorkspaceData,
+  isScPlanKnown,
   subscribeData,
   workspaceSnapshot,
   type GpsDay,
@@ -14,6 +15,7 @@ import {
 } from "@/data/performance";
 import { applyTestRecords, subscribeTests, testRecordsSnapshot, type TestRecord } from "@/data/testing";
 import type { Json } from "@/integrations/supabase/types";
+import { emptyScPlan, normalizeScPlan } from "@/lib/periodization";
 import { canWrite } from "@/lib/access";
 import { getWorkspaceScope } from "@/lib/workspace-scope";
 import { isDemoActive } from "@/lib/demo";
@@ -49,7 +51,7 @@ export async function hydrateWorkspace(userId: string): Promise<boolean> {
   }
   const { data, error } = await supabase
     .from("workspace_data")
-    .select("team,players,sessions,gps_history,gps_blocks,rpe_entries,manual_tests,medical_events,test_records")
+    .select("team,players,sessions,gps_history,gps_blocks,rpe_entries,manual_tests,medical_events,test_records,sc_plan")
     .eq("user_id", userId)
     .maybeSingle();
   if (error || activeWorkspaceUser !== userId) {
@@ -78,6 +80,7 @@ export async function hydrateWorkspace(userId: string): Promise<boolean> {
       rpeEntries: [],
       manualTests: [],
       medicalEvents: [],
+      scPlan: emptyScPlan(),
     });
     applyTestRecords([]);
     writeOfflineWorkspace(userId, workspaceSnapshot(), [], false);
@@ -93,6 +96,7 @@ export async function hydrateWorkspace(userId: string): Promise<boolean> {
     rpeEntries: (data.rpe_entries ?? []) as unknown as RpeEntry[],
     manualTests: data.manual_tests as unknown as ManualTest[],
     medicalEvents: data.medical_events as unknown as MedicalEvent[],
+    scPlan: normalizeScPlan(data.sc_plan),
   });
   const cloudTests = (data.test_records ?? []) as unknown as TestRecord[];
   // An empty cloud array is authoritative too. Always replace browser state so
@@ -132,6 +136,8 @@ export async function syncWorkspace(userId: string) {
       manual_tests: toJson(data.manualTests),
       medical_events: toJson(data.medicalEvents),
       test_records: toJson(tests),
+      // Only once the plan is known here — never overwrite it from a stale copy.
+      ...(isScPlanKnown() && data.scPlan ? { sc_plan: toJson(data.scPlan) } : {}),
     },
     { onConflict: "user_id" },
   );

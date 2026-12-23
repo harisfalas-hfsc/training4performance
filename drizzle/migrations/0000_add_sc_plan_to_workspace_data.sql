@@ -1,0 +1,2 @@
+ALTER TABLE public.workspace_data ADD COLUMN IF NOT EXISTS sc_plan jsonb NOT NULL DEFAULT '{}'::jsonb;
+COMMENT ON COLUMN public.workspace_data.sc_plan IS 'Season plan, weekly blueprints, match benchmarks, return-to-play details and daily briefing notes for the workspace.';

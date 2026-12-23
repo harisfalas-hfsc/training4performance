@@ -35,6 +35,7 @@ import { Route as AuthenticatedAlertsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedBlocksRouteImport } from './routes/_authenticated/blocks'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
+import { Route as AuthenticatedBriefingRouteImport } from './routes/_authenticated/briefing'
 import { Route as AuthenticatedCalculatorsRouteImport } from './routes/_authenticated/calculators'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedCompareRouteImport } from './routes/_authenticated/compare'
@@ -44,6 +45,7 @@ import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedLogbookRouteImport } from './routes/_authenticated/logbook'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedRpeRouteImport } from './routes/_authenticated/rpe'
+import { Route as AuthenticatedSeasonRouteImport } from './routes/_authenticated/season'
 import { Route as AuthenticatedSquadRouteImport } from './routes/_authenticated/squad'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthenticatedTrainingRouteImport } from './routes/_authenticated/training'
@@ -187,6 +189,11 @@ const AuthenticatedBoardRoute = AuthenticatedBoardRouteImport.update({
   path: '/board',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBriefingRoute = AuthenticatedBriefingRouteImport.update({
+  id: '/briefing',
+  path: '/briefing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCalculatorsRoute =
   AuthenticatedCalculatorsRouteImport.update({
     id: '/calculators',
@@ -231,6 +238,11 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
 const AuthenticatedRpeRoute = AuthenticatedRpeRouteImport.update({
   id: '/rpe',
   path: '/rpe',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSeasonRoute = AuthenticatedSeasonRouteImport.update({
+  id: '/season',
+  path: '/season',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSquadRoute = AuthenticatedSquadRouteImport.update({
@@ -317,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/blocks': typeof AuthenticatedBlocksRoute
   '/board': typeof AuthenticatedBoardRoute
+  '/briefing': typeof AuthenticatedBriefingRoute
   '/calculators': typeof AuthenticatedCalculatorsRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/compare': typeof AuthenticatedCompareRoute
@@ -326,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/logbook': typeof AuthenticatedLogbookRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/rpe': typeof AuthenticatedRpeRoute
+  '/season': typeof AuthenticatedSeasonRoute
   '/squad': typeof AuthenticatedSquadRoute
   '/team': typeof AuthenticatedTeamRoute
   '/training': typeof AuthenticatedTrainingRoute
@@ -364,6 +378,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/blocks': typeof AuthenticatedBlocksRoute
   '/board': typeof AuthenticatedBoardRoute
+  '/briefing': typeof AuthenticatedBriefingRoute
   '/calculators': typeof AuthenticatedCalculatorsRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/compare': typeof AuthenticatedCompareRoute
@@ -373,6 +388,7 @@ export interface FileRoutesByTo {
   '/logbook': typeof AuthenticatedLogbookRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/rpe': typeof AuthenticatedRpeRoute
+  '/season': typeof AuthenticatedSeasonRoute
   '/squad': typeof AuthenticatedSquadRoute
   '/team': typeof AuthenticatedTeamRoute
   '/training': typeof AuthenticatedTrainingRoute
@@ -413,6 +429,7 @@ export interface FileRoutesById {
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/blocks': typeof AuthenticatedBlocksRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
+  '/_authenticated/briefing': typeof AuthenticatedBriefingRoute
   '/_authenticated/calculators': typeof AuthenticatedCalculatorsRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/compare': typeof AuthenticatedCompareRoute
@@ -422,6 +439,7 @@ export interface FileRoutesById {
   '/_authenticated/logbook': typeof AuthenticatedLogbookRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/rpe': typeof AuthenticatedRpeRoute
+  '/_authenticated/season': typeof AuthenticatedSeasonRoute
   '/_authenticated/squad': typeof AuthenticatedSquadRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/_authenticated/training': typeof AuthenticatedTrainingRoute
@@ -462,6 +480,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/blocks'
     | '/board'
+    | '/briefing'
     | '/calculators'
     | '/calendar'
     | '/compare'
@@ -471,6 +490,7 @@ export interface FileRouteTypes {
     | '/logbook'
     | '/reports'
     | '/rpe'
+    | '/season'
     | '/squad'
     | '/team'
     | '/training'
@@ -509,6 +529,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/blocks'
     | '/board'
+    | '/briefing'
     | '/calculators'
     | '/calendar'
     | '/compare'
@@ -518,6 +539,7 @@ export interface FileRouteTypes {
     | '/logbook'
     | '/reports'
     | '/rpe'
+    | '/season'
     | '/squad'
     | '/team'
     | '/training'
@@ -557,6 +579,7 @@ export interface FileRouteTypes {
     | '/_authenticated/analytics'
     | '/_authenticated/blocks'
     | '/_authenticated/board'
+    | '/_authenticated/briefing'
     | '/_authenticated/calculators'
     | '/_authenticated/calendar'
     | '/_authenticated/compare'
@@ -566,6 +589,7 @@ export interface FileRouteTypes {
     | '/_authenticated/logbook'
     | '/_authenticated/reports'
     | '/_authenticated/rpe'
+    | '/_authenticated/season'
     | '/_authenticated/squad'
     | '/_authenticated/team'
     | '/_authenticated/training'
@@ -792,6 +816,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBoardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/briefing': {
+      id: '/_authenticated/briefing'
+      path: '/briefing'
+      fullPath: '/briefing'
+      preLoaderRoute: typeof AuthenticatedBriefingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/calculators': {
       id: '/_authenticated/calculators'
       path: '/calculators'
@@ -853,6 +884,13 @@ declare module '@tanstack/react-router' {
       path: '/rpe'
       fullPath: '/rpe'
       preLoaderRoute: typeof AuthenticatedRpeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/season': {
+      id: '/_authenticated/season'
+      path: '/season'
+      fullPath: '/season'
+      preLoaderRoute: typeof AuthenticatedSeasonRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/squad': {
@@ -941,6 +979,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
   AuthenticatedBlocksRoute: typeof AuthenticatedBlocksRoute
   AuthenticatedBoardRoute: typeof AuthenticatedBoardRoute
+  AuthenticatedBriefingRoute: typeof AuthenticatedBriefingRoute
   AuthenticatedCalculatorsRoute: typeof AuthenticatedCalculatorsRoute
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedCompareRoute: typeof AuthenticatedCompareRoute
@@ -950,6 +989,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLogbookRoute: typeof AuthenticatedLogbookRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedRpeRoute: typeof AuthenticatedRpeRoute
+  AuthenticatedSeasonRoute: typeof AuthenticatedSeasonRoute
   AuthenticatedSquadRoute: typeof AuthenticatedSquadRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
   AuthenticatedTrainingRoute: typeof AuthenticatedTrainingRoute
@@ -964,6 +1004,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedBlocksRoute: AuthenticatedBlocksRoute,
   AuthenticatedBoardRoute: AuthenticatedBoardRoute,
+  AuthenticatedBriefingRoute: AuthenticatedBriefingRoute,
   AuthenticatedCalculatorsRoute: AuthenticatedCalculatorsRoute,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedCompareRoute: AuthenticatedCompareRoute,
@@ -973,6 +1014,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLogbookRoute: AuthenticatedLogbookRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedRpeRoute: AuthenticatedRpeRoute,
+  AuthenticatedSeasonRoute: AuthenticatedSeasonRoute,
   AuthenticatedSquadRoute: AuthenticatedSquadRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
   AuthenticatedTrainingRoute: AuthenticatedTrainingRoute,

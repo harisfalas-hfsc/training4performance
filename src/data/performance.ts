@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { guardDemo, guardWrite } from "@/lib/access";
 import { getWorkspaceScope, subscribeWorkspaceScope } from "@/lib/workspace-scope";
 
+import { emptyScPlan, normalizeScPlan, type ScPlan } from "@/lib/periodization";
+
 export type Position = "GK" | "CB" | "FB" | "CM" | "AM" | "W" | "ST";
 
 export type TrainingStatus =
@@ -291,6 +293,19 @@ export const rpeEntries: RpeEntry[] = [];
 export const sessionCalendar: Session[] = [];
 export const manualTests: ManualTest[] = [];
 export const medicalEvents: MedicalEvent[] = [];
+/** Season plan, weekly blueprints, match benchmarks, return-to-play details and briefing notes. */
+export const scPlan: ScPlan = emptyScPlan();
+/**
+ * False until the plan has been loaded from the cloud (or edited here), so an
+ * old browser copy that never knew about the plan cannot overwrite it.
+ */
+let scPlanKnown = false;
+export const isScPlanKnown = () => scPlanKnown;
+
+function replaceScPlan(next: ScPlan) {
+  for (const key of Object.keys(scPlan)) delete (scPlan as unknown as Record<string, unknown>)[key];
+  Object.assign(scPlan, next);
+}
 
 export interface WorkspaceData {
   team: Team;
@@ -301,6 +316,7 @@ export interface WorkspaceData {
   rpeEntries: RpeEntry[];
   manualTests: ManualTest[];
   medicalEvents: MedicalEvent[];
+  scPlan?: ScPlan;
 }
 
 // v5 permanently invalidates every earlier browser workspace. Never recover
@@ -370,6 +386,7 @@ export function workspaceSnapshot(): WorkspaceData {
     rpeEntries: rpeEntries.map((row) => ({ ...row })),
     manualTests: manualTests.map((test) => ({ ...test })),
     medicalEvents: medicalEvents.map((event) => ({ ...event })),
+    scPlan: JSON.parse(JSON.stringify(scPlan)) as ScPlan,
   };
 }
 
@@ -382,7 +399,20 @@ export function applyWorkspaceData(data: Partial<WorkspaceData>) {
   if (data.rpeEntries) replace(rpeEntries, data.rpeEntries);
   if (data.manualTests) replace(manualTests, data.manualTests);
   if (data.medicalEvents) replace(medicalEvents, data.medicalEvents);
+  if (data.scPlan) {
+    replaceScPlan(normalizeScPlan(data.scPlan));
+    scPlanKnown = true;
+  }
   emit();
+}
+
+/** Change the season plan in place; saved with the rest of the workspace. */
+export function updateScPlan(change: (plan: ScPlan) => void): boolean {
+  if (!guardWrite()) return false;
+  change(scPlan);
+  scPlanKnown = true;
+  emit();
+  return true;
 }
 
 function replace<T>(target: T[], next: T[]) {
@@ -398,6 +428,8 @@ function hydrate(userId: string | null, _migrateLegacy: boolean) {
   replace(sessionCalendar, []);
   replace(manualTests, []);
   replace(medicalEvents, []);
+  replaceScPlan(emptyScPlan());
+  scPlanKnown = false;
   Object.assign(team, {
     id: userId ? `team-${userId}` : "team-unassigned",
     name: "",
@@ -534,6 +566,9 @@ export function removePlayer(id: string) {
   replace(gpsHistory, gpsHistory.filter((g) => g.playerId !== id));
   replace(manualTests, manualTests.filter((t) => t.playerId !== id));
   replace(medicalEvents, medicalEvents.filter((m) => m.playerId !== id));
+  delete scPlan.benchmarks[id];
+  for (const key of Object.keys(scPlan.rtp)) if (key.startsWith(`${id}|`)) delete scPlan.rtp[key];
+  for (const day of Object.values(scPlan.briefing)) delete day[id];
   emit();
 }
 
@@ -850,7 +885,18 @@ export function addMedicalEvent(e: MedicalEvent) {
 export function removeMedicalEvent(playerId: string, from: string) {
   if (!guardWrite()) return;
   replace(medicalEvents, medicalEvents.filter((m) => !(m.playerId === playerId && m.from === from)));
+  delete scPlan.rtp[`${playerId}|${from}`];
   emit();
+}
+
+/** Edit one injury / illness record (identified by player + start date). */
+export function updateMedicalEvent(playerId: string, from: string, patch: Partial<MedicalEvent>) {
+  if (!guardWrite()) return false;
+  const i = medicalEvents.findIndex((m) => m.playerId === playerId && m.from === from);
+  if (i < 0) return false;
+  medicalEvents[i] = { ...medicalEvents[i]!, ...patch };
+  emit();
+  return true;
 }
 
 /** Wipe every local change and go back to the imported workbook. */
@@ -897,6 +943,8 @@ export function clearWorkspaceRecords() {
   replace(sessionCalendar, []);
   replace(manualTests, []);
   replace(medicalEvents, []);
+  replaceScPlan(emptyScPlan());
+  scPlanKnown = true;
   emit();
   return true;
 }

@@ -648,6 +648,7 @@ export type Database = {
           medical_events: NonNullable<Json>
           players: NonNullable<Json>
           rpe_entries: NonNullable<Json>
+          sc_plan: NonNullable<Json>
           sessions: NonNullable<Json>
           team: NonNullable<Json>
           test_records: NonNullable<Json>
@@ -663,6 +664,7 @@ export type Database = {
           medical_events?: NonNullable<Json>
           players?: NonNullable<Json>
           rpe_entries?: NonNullable<Json>
+          sc_plan?: NonNullable<Json>
           sessions?: NonNullable<Json>
           team?: NonNullable<Json>
           test_records?: NonNullable<Json>
@@ -677,6 +679,7 @@ export type Database = {
           medical_events?: NonNullable<Json>
           players?: NonNullable<Json>
           rpe_entries?: NonNullable<Json>
+          sc_plan?: NonNullable<Json>
           sessions?: NonNullable<Json>
           team?: NonNullable<Json>
           test_records?: NonNullable<Json>

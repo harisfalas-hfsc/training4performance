@@ -2,6 +2,7 @@ import type { GpsDay, MedicalEvent, Player, RpeEntry, Session, WorkspaceData } f
 import type { SavedBlock } from "@/data/presets";
 import type { TestRecord } from "@/data/testing";
 import type { WellnessEntry } from "@/data/wellness";
+import { emptyScPlan, weekStart } from "@/lib/periodization";
 
 const DAY = 86_400_000;
 const iso = (offset: number) => new Date(Date.now() + offset * DAY).toISOString().slice(0, 10);
@@ -83,6 +84,17 @@ export function buildDemoWorkspace(): WorkspaceData {
     rpeEntries,
     manualTests: [],
     medicalEvents: [] as MedicalEvent[],
+    scPlan: {
+      ...emptyScPlan(),
+      phases: [
+        { id: "demo-phase-pre", name: "Pre-season", kind: "pre-season", from: iso(-70), to: iso(-29) },
+        { id: "demo-phase-comp", name: "Competition", kind: "competition", from: iso(-28), to: iso(120) },
+      ],
+      mesos: [
+        { id: "demo-block-1", name: "Block 1", focus: "Keep high-speed running up between matches", from: iso(-14), to: iso(13), weekly: { distance: 0, hsr: 0, sprint: 0 } },
+      ],
+      weeks: { [weekStart(iso(0))]: { blueprint: "one-game" } },
+    },
   };
 }
 

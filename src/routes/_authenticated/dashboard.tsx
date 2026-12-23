@@ -67,13 +67,21 @@ function Dashboard() {
         year: "numeric",
       }).format(new Date(`${today}T12:00:00`))}
       actions={
-        <Link
-          to="/training"
-          search={todaySession ? { date: today } : {}}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          {todaySession ? "Open today’s training" : "Create today’s training"} <ArrowUpRight className="size-4" />
-        </Link>
+        <>
+          <Link
+            to="/briefing"
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+          >
+            Daily briefing
+          </Link>
+          <Link
+            to="/training"
+            search={todaySession ? { date: today } : {}}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            {todaySession ? "Open today’s training" : "Create today’s training"} <ArrowUpRight className="size-4" />
+          </Link>
+        </>
       }
     >
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

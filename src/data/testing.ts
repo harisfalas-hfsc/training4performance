@@ -7,7 +7,7 @@ import { getWorkspaceScope, subscribeWorkspaceScope } from "@/lib/workspace-scop
 /* Test catalogue — every KPI the fitness coach can record             */
 /* ------------------------------------------------------------------ */
 
-export type TestGroup = "Anthropometry" | "FMS" | "Screen" | "Jump" | "Speed" | "Endurance" | "Strength" | "Custom";
+export type TestGroup = "Anthropometry" | "FMS" | "Screen" | "Readiness" | "Jump" | "Speed" | "Endurance" | "Strength" | "Custom";
 
 export interface TestDef {
   id: string;
@@ -55,6 +55,10 @@ const BASE_TEST_CATALOG: TestDef[] = [
   { id: "smsRotation", name: "SMS · Rotation / anti-rotation", group: "Screen", unit: "score", higher: true, score: true },
   { id: "smsTotal", name: "SMS · Total score", group: "Screen", unit: "score", higher: true },
 
+
+  // Morning comfort checks from the Daily briefing (1 = painful / very tight, 5 = no problem)
+  { id: "groinCheck", name: "Groin squeeze comfort", group: "Readiness", unit: "/5", higher: true },
+  { id: "hamstringCheck", name: "Hamstring comfort", group: "Readiness", unit: "/5", higher: true },
 
   { id: "sj", name: "Squat jump — two legs", group: "Jump", unit: "cm", higher: true },
   { id: "sjR", name: "Squat jump — right leg", group: "Jump", unit: "cm", higher: true, side: "R", pairWith: "sjL" },
@@ -104,6 +108,7 @@ export const TEST_GROUPS: TestGroup[] = [
   "Anthropometry",
   "FMS",
   "Screen",
+  "Readiness",
   "Jump",
   "Speed",
   "Endurance",

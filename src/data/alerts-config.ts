@@ -8,9 +8,12 @@ import {
   squadMetrics,
   today,
   wellnessScore,
+  wellnessToday,
   type Player,
 } from "@/data/performance";
-import { detectSpeedPbs, findingPlayerName } from "@/data/testing";
+import { detectSpeedPbs, findingPlayerName, playerRecords } from "@/data/testing";
+import { CMJ_DROP_PCT, cmjBaseline, cmjChangePct, isCmjDrop } from "@/lib/periodization";
+import { scopedStorageKey } from "@/lib/workspace-scope";
 
 export type AlertCategory = "Workload" | "Wellness" | "Availability" | "Performance";
 export type AlertSeverity = "critical" | "warning" | "info";
@@ -31,6 +34,7 @@ export interface Thresholds {
   sprintDeviationPct: number;
   inactivityDays: number;
   minutesHigh: number;
+  cmjDropPct: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -49,6 +53,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
   sprintDeviationPct: 40,
   inactivityDays: 5,
   minutesHigh: 110,
+  cmjDropPct: CMJ_DROP_PCT,
 };
 
 export interface ThresholdAlert {
@@ -82,7 +87,8 @@ export type RuleId =
   | "sprintSpike"
   | "speedPb"
   | "inactivity"
-  | "minutes";
+  | "minutes"
+  | "cmjDrop";
 
 export interface RuleDef {
   id: RuleId;
@@ -116,10 +122,33 @@ export const RULES: RuleDef[] = [
   { id: "inactivity", label: "No recent data", category: "Availability", description: "No GPS record for longer than the inactivity window.", key: "inactivityDays", min: 2, max: 14, step: 1, unit: " days", defaultOn: true },
   { id: "hsrSpike", label: "HSR above position norm", category: "Performance", description: "7-day high-speed running far above the positional average.", key: "hsrDeviationPct", min: 10, max: 80, step: 5, unit: "%", defaultOn: true },
   { id: "sprintSpike", label: "Sprint above position norm", category: "Performance", description: "7-day sprint distance far above the positional average.", key: "sprintDeviationPct", min: 10, max: 90, step: 5, unit: "%", defaultOn: true },
+  { id: "cmjDrop", label: "Tired legs (jump test)", category: "Performance", description: "Today's CMJ is below the player's own recent baseline by more than the limit.", key: "cmjDropPct", min: 4, max: 20, step: 1, unit: "%", defaultOn: true },
   { id: "speedPb", label: "Maximum speed exceeded", category: "Performance", description: "Training or match speed beat the recorded speed test — the test record is updated automatically.", key: "hsrDeviationPct", min: 10, max: 80, step: 5, unit: "%", defaultOn: true },
 ];
 
 export const DEFAULT_ENABLED: RuleId[] = RULES.filter((r) => r.defaultOn).map((r) => r.id);
+
+/** Where the coach's own alert limits are kept (per account, in this browser). */
+export const ALERT_SETTINGS_KEY = "t4p.alert-settings.v1";
+
+/** The coach's alert limits and switched-on rules, or the defaults. */
+export function loadAlertSettings(): { thresholds: Thresholds; enabled: RuleId[] } {
+  const fallback = { thresholds: DEFAULT_THRESHOLDS, enabled: DEFAULT_ENABLED };
+  if (typeof window === "undefined") return fallback;
+  const key = scopedStorageKey(ALERT_SETTINGS_KEY);
+  if (!key) return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as { thresholds?: Partial<Thresholds>; enabled?: RuleId[] };
+    return {
+      thresholds: { ...DEFAULT_THRESHOLDS, ...(parsed.thresholds ?? {}) },
+      enabled: Array.isArray(parsed.enabled) ? parsed.enabled : DEFAULT_ENABLED,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 const daysBetween = (a: string, b: string) =>
   Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
@@ -132,6 +161,11 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
     const p = m.player;
     const w = playerWellness(p.id);
     const ws = wellnessScore(w);
+    // Wellness rules only react to a real answer from this morning — a player
+    // who has not filled the questionnaire never raises a wellness alert.
+    const answered = wellnessToday.some((x) => x.playerId === p.id);
+    // The questionnaire scores soreness 5 = no soreness; the rule counts 5 = very sore.
+    const sorenessLevel = 6 - w.soreness;
     const av = availabilitySummary(p.id);
     const push = (a: Omit<ThresholdAlert, "player" | "id"> & { id?: string }) =>
       out.push({ ...a, id: a.id ?? `${p.id}-${a.ruleId}`, player: p } as ThresholdAlert);
@@ -226,7 +260,7 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
       }
     }
 
-    if (on("wellness") && ws < t.wellnessLow) {
+    if (answered && on("wellness") && ws < t.wellnessLow) {
       push({
         ruleId: "wellness",
         category: "Wellness",
@@ -240,7 +274,7 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
       });
     }
 
-    if (on("sleep") && w.sleep <= t.sleepLow) {
+    if (answered && on("sleep") && w.sleep <= t.sleepLow) {
       push({
         ruleId: "sleep",
         category: "Wellness",
@@ -254,13 +288,13 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
       });
     }
 
-    if (on("soreness") && w.soreness >= t.sorenessHigh) {
+    if (answered && on("soreness") && sorenessLevel >= t.sorenessHigh) {
       push({
         ruleId: "soreness",
         category: "Wellness",
         severity: "warning",
         metric: "Muscle soreness",
-        value: `${w.soreness}/5`,
+        value: `${sorenessLevel}/5`,
         threshold: `>= ${t.sorenessHigh}/5`,
         message: `${fullName(p)} reported elevated muscle soreness.`,
         action: "Screening before training; confirm participation level.",
@@ -268,7 +302,7 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
       });
     }
 
-    if (on("fatigue") && w.fatigue <= t.fatigueLow) {
+    if (answered && on("fatigue") && w.fatigue <= t.fatigueLow) {
       push({
         ruleId: "fatigue",
         category: "Wellness",
@@ -282,7 +316,7 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
       });
     }
 
-    if (on("mood") && w.mood <= t.moodLow) {
+    if (answered && on("mood") && w.mood <= t.moodLow) {
       push({
         ruleId: "mood",
         category: "Wellness",
@@ -294,6 +328,28 @@ export function evaluateAlerts(t: Thresholds, enabled: RuleId[] = DEFAULT_ENABLE
         action: "Short individual conversation before the session starts.",
         medical: false,
       });
+    }
+
+    if (on("cmjDrop")) {
+      const jumps = playerRecords(p.id, "cmj");
+      const latest = jumps[jumps.length - 1];
+      const baseline = latest && latest.date === today ? cmjBaseline(jumps, today) : null;
+      if (latest && baseline !== null) {
+        const change = cmjChangePct(latest.value, baseline);
+        if (isCmjDrop(change, t.cmjDropPct)) {
+          push({
+            ruleId: "cmjDrop",
+            category: "Performance",
+            severity: change < -(t.cmjDropPct + 6) ? "critical" : "warning",
+            metric: "CMJ vs own baseline",
+            value: `${change}%`,
+            threshold: `> ${t.cmjDropPct}% drop`,
+            message: `${fullName(p)} jumped ${latest.value} cm today against a baseline of ${baseline} cm.`,
+            action: "Cut sprints and jumps today and shorten his time in small-sided games.",
+            medical: false,
+          });
+        }
+      }
     }
 
     if (on("availability") && av.availability < t.availabilityLow) {

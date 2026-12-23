@@ -118,6 +118,8 @@ export const DAY_DESCRIPTIONS = [
   "MD -1",
   "MD -2",
   "MD -3",
+  "MD -4",
+  "MD -5",
   "MD +1",
   "MD +2",
   "MD +3",
