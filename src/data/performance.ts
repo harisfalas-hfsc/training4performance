@@ -386,7 +386,9 @@ export function workspaceSnapshot(): WorkspaceData {
     rpeEntries: rpeEntries.map((row) => ({ ...row })),
     manualTests: manualTests.map((test) => ({ ...test })),
     medicalEvents: medicalEvents.map((event) => ({ ...event })),
-    scPlan: JSON.parse(JSON.stringify(scPlan)) as ScPlan,
+    // Left out until the plan is known here, so an old offline copy can never
+    // hand back an empty plan as if it were the real one.
+    ...(scPlanKnown ? { scPlan: JSON.parse(JSON.stringify(scPlan)) as ScPlan } : {}),
   };
 }
 

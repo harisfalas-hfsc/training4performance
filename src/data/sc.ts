@@ -516,6 +516,9 @@ export function openRtpCases(): RtpCase[] {
     if (!event) continue;
     const stageIndex = rtpStageIndex(event.stage);
     if (stageIndex >= RTP_CLEARED) continue;
+    // A record with an end date that has passed is history, not an open case —
+    // whatever stage was left on it. Open cases keep the end date empty.
+    if (event.to && event.to <= today) continue;
     out.push({
       player,
       event,
